@@ -1,6 +1,7 @@
 "use client";
 
 import { BottomNav } from "@/components/mobile/BottomNav";
+import { InstallAppPrompt } from "@/components/shared/InstallAppPrompt";
 import { usePathname } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 
@@ -12,12 +13,16 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     <>
       <main
         className={cn(
-          "app-shell flex-1 w-full px-5 pt-4 lg:max-w-6xl lg:px-8 lg:py-8 lg:pb-8",
-          hideBottomNav ? "pb-6" : "pb-32"
+          "app-shell flex-1 w-full px-5 lg:max-w-6xl lg:px-8 lg:py-8 lg:pb-8",
+          "pt-[max(1rem,env(safe-area-inset-top))]",
+          hideBottomNav
+            ? "pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+            : "pb-[calc(8rem+env(safe-area-inset-bottom))]"
         )}
       >
         {children}
       </main>
+      <InstallAppPrompt />
       {!hideBottomNav && <BottomNav />}
     </>
   );

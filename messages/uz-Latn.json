@@ -278,6 +278,12 @@
     "confirmDelete": "Bu yozuvni oʻchirasizmi?",
     "close": "Yopish"
   },
+  "install": {
+    "title": "Ilovani o‘rnatish",
+    "hint": "Bosh ekrandan tez ochish",
+    "action": "O‘rnatish",
+    "dismiss": "Yopish"
+  },
   "currency": {
     "label": "Valyuta",
     "title": "Valyuta tanlash",

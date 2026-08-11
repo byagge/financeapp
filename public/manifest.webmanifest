@@ -2,12 +2,16 @@
   "name": "Финансы",
   "short_name": "Финансы",
   "description": "Финансовый учёт — приход, расход",
-  "start_url": "/ru",
+  "id": "/",
+  "start_url": "/ru?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "fullscreen", "minimal-ui"],
   "background_color": "#F5F6FA",
-  "theme_color": "#4A3AFF",
+  "theme_color": "#16A34A",
   "orientation": "portrait-primary",
   "lang": "ru",
+  "categories": ["finance", "productivity"],
   "icons": [
     {
       "src": "/icons/icon-192.png",

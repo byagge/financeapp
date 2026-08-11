@@ -6,6 +6,7 @@ import { dateFnsLocale } from "@/lib/locale";
 
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   formatDisplayDate,
   getPeriodRange,
@@ -34,8 +35,13 @@ export function PeriodSheet({
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [quick, setQuick] = useState<QuickKey | "custom" | null>(null);
+  const [mounted, setMounted] = useState(false);
   const fromRef = useRef<HTMLInputElement>(null);
   const toRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -52,7 +58,16 @@ export function PeriodSheet({
     else setQuick("custom");
   }, [open, initialFrom, initialTo]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  if (!open || !mounted) return null;
 
   const monthName = format(new Date(), "LLLL", {
     locale: dateFnsLocale(locale),
@@ -81,15 +96,15 @@ export function PeriodSheet({
     onClose();
   }
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center lg:items-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-end justify-center lg:items-center">
       <button
         type="button"
         className="absolute inset-0 bg-black/40"
         aria-label={tCommon("close")}
         onClick={onClose}
       />
-      <div className="relative z-[110] w-full max-w-[430px] bg-card rounded-t-[28px] lg:rounded-[28px] px-5 pt-3 pb-7 shadow-2xl animate-sheet">
+      <div className="relative z-[210] w-full max-w-[430px] max-h-[min(92dvh,720px)] overflow-y-auto bg-card rounded-t-[28px] lg:rounded-[28px] px-5 pt-3 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-2xl animate-sheet">
         <div className="mx-auto w-10 h-1 rounded-full bg-line-strong mb-4 lg:hidden" />
 
         <h2 className="text-[20px] font-bold tracking-[-0.02em] mb-1">{t("sheetTitle")}</h2>
@@ -148,7 +163,8 @@ export function PeriodSheet({
           {t("show")}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

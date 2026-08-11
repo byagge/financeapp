@@ -19,7 +19,7 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-line">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-line pb-[env(safe-area-inset-bottom)]">
       <div className="app-shell relative h-[80px] px-2 flex items-end justify-between pb-2.5">
         {left.map((item) => {
           const active =

@@ -278,6 +278,12 @@
     "confirmDelete": "Delete this record?",
     "close": "Close"
   },
+  "install": {
+    "title": "Install the app",
+    "hint": "Quick access from your home screen",
+    "action": "Install",
+    "dismiss": "Dismiss"
+  },
   "currency": {
     "label": "Currency",
     "title": "Select currency",
