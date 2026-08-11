@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronLeft, Eye, EyeOff, Plus } from "lucide-react";
+import { Check, ChevronLeft, Eye, EyeOff, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/routing";
 import { PeriodPills } from "@/components/mobile/PeriodPills";
 import { TransactionList } from "@/components/mobile/TransactionList";
+import { useDisplayCurrency } from "@/components/providers/DisplayCurrencyProvider";
 import { AddCurrencySheet } from "@/components/shared/AddCurrencySheet";
 import { CurrencyFlag } from "@/components/shared/CurrencyFlag";
 import { FullScreenLoader } from "@/components/shared/FullScreenLoader";
@@ -23,6 +24,7 @@ import { formatBalance } from "@/lib/format";
 import { defaultPeriodFilter, type PeriodFilter } from "@/lib/period";
 import type { TxItem } from "@/lib/types";
 import { buildRepeatQuery } from "@/lib/repeatTransaction";
+import { cn } from "@/lib/utils";
 
 function initialFilter(search: URLSearchParams): PeriodFilter {
   const from = search.get("from");
@@ -46,9 +48,11 @@ export function BalancesPage() {
   const search = useSearchParams();
   const [period, setPeriod] = useState<PeriodFilter>(() => initialFilter(search));
   const { hidden, toggle } = useHideBalance();
+  const { currency: primary, setCurrency, convertFromKgs } = useDisplayCurrency();
   const [addOpen, setAddOpen] = useState(false);
   const [selected, setSelected] = useState<TxItem | null>(null);
   const [openCurrency, setOpenCurrency] = useState<string | null>(null);
+  const [pulsePrimary, setPulsePrimary] = useState(false);
 
   const { data, isLoading } = useTransactions({
     from: period.from,
@@ -68,7 +72,9 @@ export function BalancesPage() {
     [items, walletCodes]
   );
 
-  const activeCode = openCurrency || currencies[0]?.currency || null;
+  const activeCode = openCurrency || primary || currencies[0]?.currency || null;
+  const primaryInfo = getCurrencyInfo(primary, locale);
+  const primaryName = primaryInfo?.name || primary;
 
   const filtered = useMemo(() => {
     if (!activeCode) return [];
@@ -76,6 +82,23 @@ export function BalancesPage() {
       (tx) => (tx.currency || "KGS").toUpperCase() === activeCode
     );
   }, [items, activeCode]);
+
+  useEffect(() => {
+    if (!pulsePrimary) return;
+    const id = window.setTimeout(() => setPulsePrimary(false), 1600);
+    return () => window.clearTimeout(id);
+  }, [pulsePrimary]);
+
+  function selectCurrency(code: string) {
+    const upper = code.toUpperCase();
+    setOpenCurrency(upper);
+    if (upper === primary) {
+      setPulsePrimary(true);
+      return;
+    }
+    setPulsePrimary(false);
+    setCurrency(upper);
+  }
 
   if ((isLoading && !data) || (walletsLoading && !walletsData)) {
     return <FullScreenLoader />;
@@ -96,7 +119,6 @@ export function BalancesPage() {
         </h1>
       </header>
 
-      {/* Total — big and clear */}
       <section className="bg-card rounded-[24px] px-5 py-5 shadow-card text-center">
         <div className="text-[16px] text-muted-strong font-medium">
           {t("totalBalance")}
@@ -104,8 +126,8 @@ export function BalancesPage() {
         <div className="mt-2 flex items-center justify-center gap-3">
           <div className="text-[34px] font-bold tracking-[-0.03em] tabular-nums leading-none">
             {hidden
-              ? `•••••• ${currencySymbol(BASE_CURRENCY)}`
-              : formatBalance(summary.total, locale, BASE_CURRENCY)}
+              ? `•••••• ${currencySymbol(primary)}`
+              : formatBalance(convertFromKgs(summary.total), locale, primary)}
           </div>
           <button
             type="button"
@@ -120,12 +142,13 @@ export function BalancesPage() {
             )}
           </button>
         </div>
-        <div className="mt-2 text-[14px] text-muted">{t("inSoms")}</div>
+        <div className="mt-2 text-[14px] text-muted">
+          {t("inPrimary", { currency: primaryName })}
+        </div>
       </section>
 
       <PeriodPills value={period} onChange={setPeriod} />
 
-      {/* Currency list — one clear card per currency */}
       <section className="space-y-3">
         <h2 className="text-[18px] font-bold px-0.5">{t("cards")}</h2>
 
@@ -141,7 +164,10 @@ export function BalancesPage() {
               hidden={hidden}
               locale={locale}
               selected={activeCode === c.currency}
-              onSelect={() => setOpenCurrency(c.currency)}
+              isPrimary={primary === c.currency}
+              pulse={pulsePrimary && primary === c.currency}
+              onSelect={() => selectCurrency(c.currency)}
+              primaryLabel={t("primary")}
               incomeLabel={tHome("income")}
               expenseLabel={tHome("expense")}
               balanceLabel={t("cardBalance")}
@@ -198,7 +224,10 @@ function CurrencyRow({
   hidden,
   locale,
   selected,
+  isPrimary,
+  pulse,
   onSelect,
+  primaryLabel,
   incomeLabel,
   expenseLabel,
   balanceLabel,
@@ -208,7 +237,10 @@ function CurrencyRow({
   hidden: boolean;
   locale: string;
   selected: boolean;
+  isPrimary: boolean;
+  pulse: boolean;
   onSelect: () => void;
+  primaryLabel: string;
   incomeLabel: string;
   expenseLabel: string;
   balanceLabel: string;
@@ -222,13 +254,14 @@ function CurrencyRow({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left bg-card rounded-[24px] px-4 py-4 shadow-card transition-shadow ${
+      className={cn(
+        "w-full text-left bg-card rounded-[24px] px-4 py-4 shadow-card transition-[box-shadow,transform] duration-300",
         selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
-      }`}
+      )}
     >
-      <div className="flex items-center gap-3.5">
+      <div className="flex items-start gap-3.5">
         <CurrencyFlag code={balance.currency} size={56} />
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 pt-0.5">
           <div className="text-[20px] font-bold truncate leading-tight">
             {name}
           </div>
@@ -236,6 +269,22 @@ function CurrencyRow({
             {balance.currency} · {symbol}
           </div>
         </div>
+
+        {isPrimary && (
+          <span
+            className={cn(
+              "shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold",
+              "bg-success-soft text-success-strong",
+              "transition-[box-shadow,transform,background-color] duration-300 ease-out",
+              "animate-primary-badge",
+              pulse &&
+                "scale-[1.04] shadow-[0_10px_22px_rgba(22,163,74,0.45)] ring-2 ring-[#86EFAC]/70"
+            )}
+          >
+            <Check className="w-3.5 h-3.5" strokeWidth={2.8} />
+            {primaryLabel}
+          </span>
+        )}
       </div>
 
       <div className="mt-4 pt-4 border-t border-line">

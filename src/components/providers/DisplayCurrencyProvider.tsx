@@ -9,36 +9,39 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  BASE_CURRENCY,
-  DISPLAY_CURRENCIES,
-  type DisplayCurrency,
-  fromKgs,
-} from "@/lib/currency";
+import { BASE_CURRENCY, fromKgs } from "@/lib/currency";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 
 const STORAGE_KEY = "finance.displayCurrency";
 
 type Ctx = {
-  currency: DisplayCurrency;
-  setCurrency: (c: DisplayCurrency) => void;
+  currency: string;
+  setCurrency: (c: string) => void;
   convertFromKgs: (amountKgs: number) => number;
   ratesReady: boolean;
 };
 
 const DisplayCurrencyContext = createContext<Ctx | null>(null);
 
-function readStored(): DisplayCurrency {
+function normalizeCurrency(code: string) {
+  return code.trim().toUpperCase();
+}
+
+function readStored(): string {
   if (typeof window === "undefined") return BASE_CURRENCY;
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (raw && (DISPLAY_CURRENCIES as readonly string[]).includes(raw)) {
-    return raw as DisplayCurrency;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw && /^[A-Za-z]{3}$/.test(raw.trim())) {
+      return normalizeCurrency(raw);
+    }
+  } catch {
+    /* ignore */
   }
   return BASE_CURRENCY;
 }
 
 export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState<DisplayCurrency>(BASE_CURRENCY);
+  const [currency, setCurrencyState] = useState(BASE_CURRENCY);
   const [hydrated, setHydrated] = useState(false);
   const { data } = useExchangeRates();
 
@@ -47,9 +50,14 @@ export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
     setHydrated(true);
   }, []);
 
-  const setCurrency = useCallback((c: DisplayCurrency) => {
-    setCurrencyState(c);
-    window.localStorage.setItem(STORAGE_KEY, c);
+  const setCurrency = useCallback((c: string) => {
+    const next = normalizeCurrency(c);
+    setCurrencyState(next);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      /* ignore */
+    }
   }, []);
 
   const convertFromKgs = useCallback(

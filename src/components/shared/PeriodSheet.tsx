@@ -165,34 +165,44 @@ function DateField({
   inputRef: React.RefObject<HTMLInputElement | null>;
   onChange: (v: string) => void;
 }) {
+  function openPicker() {
+    const el = inputRef.current;
+    if (!el) return;
+    try {
+      if (typeof el.showPicker === "function") {
+        el.showPicker();
+        return;
+      }
+    } catch {
+      /* fall through */
+    }
+    el.focus();
+    el.click();
+  }
+
   return (
-    <div className="relative rounded-[18px] bg-background px-4 py-3.5 min-h-[72px]">
+    <button
+      type="button"
+      onClick={openPicker}
+      className="relative w-full rounded-[18px] bg-background px-4 py-3.5 min-h-[72px] text-left active:bg-surface/80"
+    >
       <div className="text-[13px] text-muted-strong font-medium">{label}</div>
-      <button
-        type="button"
-        onClick={() => {
-          const el = inputRef.current;
-          if (!el) return;
-          try {
-            el.showPicker?.();
-          } catch {
-            el.click();
-          }
-        }}
-        className="mt-1.5 w-full flex items-center justify-between gap-2 text-left"
-      >
+      <div className="mt-1.5 w-full flex items-center justify-between gap-2">
         <span className="text-[17px] font-semibold tabular-nums">{display}</span>
         <CalendarDays className="w-5 h-5 text-muted-strong shrink-0" strokeWidth={1.8} />
-      </button>
+      </div>
       <input
         ref={inputRef}
         type="date"
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="absolute inset-0 opacity-0 pointer-events-none"
+        onChange={(e) => {
+          if (e.target.value) onChange(e.target.value);
+        }}
+        onClick={(e) => e.stopPropagation()}
+        className="sr-only"
         tabIndex={-1}
         aria-hidden
       />
-    </div>
+    </button>
   );
 }

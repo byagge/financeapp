@@ -82,7 +82,9 @@ export function HomePage() {
         <WeatherBadge />
       </header>
 
-      <PeriodPills value={period} onChange={setPeriod} />
+      <div className="sticky top-0 z-30 -mx-5 px-5 py-2.5 bg-background/90 backdrop-blur-md border-b border-transparent supports-[backdrop-filter]:bg-background/75">
+        <PeriodPills value={period} onChange={setPeriod} />
+      </div>
 
       <BalanceCard
         total={summary.total}
