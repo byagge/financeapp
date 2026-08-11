@@ -281,6 +281,8 @@
   "install": {
     "title": "Install the app",
     "hint": "Quick access from your home screen",
+    "iosHint": "Tap Share, then “Add to Home Screen”",
+    "iosShare": "Share",
     "action": "Install",
     "dismiss": "Dismiss"
   },

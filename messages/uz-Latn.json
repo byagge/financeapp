@@ -281,6 +281,8 @@
   "install": {
     "title": "Ilovani o‘rnatish",
     "hint": "Bosh ekrandan tez ochish",
+    "iosHint": "«Ulashish» → «Bosh ekranga» ni bosing",
+    "iosShare": "Ulashish",
     "action": "O‘rnatish",
     "dismiss": "Yopish"
   },
