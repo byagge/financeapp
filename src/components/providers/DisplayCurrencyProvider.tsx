@@ -41,7 +41,7 @@ function readStored(): string {
 }
 
 export function DisplayCurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState(BASE_CURRENCY);
+  const [currency, setCurrencyState] = useState<string>(BASE_CURRENCY);
   const [hydrated, setHydrated] = useState(false);
   const { data } = useExchangeRates();
 
