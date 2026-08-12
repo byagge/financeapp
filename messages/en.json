@@ -226,12 +226,21 @@
     "changePin": "Change PIN",
     "faceId": "Face ID",
     "fingerprint": "Fingerprint",
-    "biometricHint": "Quick unlock instead of PIN",
+    "biometricHint": "Turn the switch on — the phone will ask for Face ID / fingerprint",
     "pinCreateHint": "Create a 4-digit code",
     "pinConfirmHint": "Confirm your PIN",
     "pinMismatch": "PINs don’t match. Try again",
     "pinDisableTitle": "Enter current PIN",
-    "pinCurrentTitle": "Enter current PIN"
+    "pinCurrentTitle": "Enter current PIN",
+    "bioPrompt": "Confirm on your device…",
+    "bioEnabled": "Biometrics on. On the PIN screen tap the Face ID / fingerprint icon",
+    "bioAfterPin": "Now enable Face ID / fingerprint below — a system prompt will appear",
+    "bioCancelled": "Confirmation cancelled",
+    "bioUnsupported": "This device or browser doesn’t support biometrics",
+    "bioInsecure": "Needs HTTPS or the installed app (not a raw IP in the browser)",
+    "bioAlready": "Biometrics already registered",
+    "bioNeedPin": "Enable PIN first",
+    "bioFailed": "Could not enable biometrics"
   },
   "pin": {
     "unlockTitle": "Enter PIN",
@@ -243,6 +252,9 @@
     "faceId": "Face ID",
     "fingerprint": "Fingerprint",
     "bioFailed": "Could not verify",
+    "bioInsecure": "Biometrics need HTTPS",
+    "tapFaceId": "Tap the Face ID icon at the bottom left",
+    "tapFingerprint": "Tap the fingerprint icon at the bottom left",
     "cancel": "Cancel"
   },
   "admin": {

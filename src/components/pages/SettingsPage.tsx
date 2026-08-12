@@ -23,11 +23,13 @@ import { useHideBalance } from "@/hooks/useHideBalance";
 import { useWeatherCity } from "@/hooks/useWeather";
 import {
   biometricKind,
+  biometricErrorCode,
   clearPin,
   disableBiometric,
   hasPin,
   isBiometricAvailable,
   isBiometricEnabled,
+  isSecureAppContext,
   registerBiometric,
   setPin,
 } from "@/lib/appLock";
@@ -76,6 +78,9 @@ export function SettingsPage() {
   const [bioOn, setBioOn] = useState(false);
   const [bioSupported, setBioSupported] = useState(false);
   const [bioKind, setBioKind] = useState<"face" | "fingerprint">("fingerprint");
+  const [bioBusy, setBioBusy] = useState(false);
+  const [bioMsg, setBioMsg] = useState("");
+  const [bioError, setBioError] = useState("");
   const [pinFlow, setPinFlow] = useState<PinFlow>(null);
   const [pendingPin, setPendingPin] = useState("");
   const [pinMismatch, setPinMismatch] = useState(false);
@@ -87,6 +92,53 @@ export function SettingsPage() {
     setBioKind(biometricKind());
     void isBiometricAvailable().then(setBioSupported);
   }, [userId, pinFlow]);
+
+  function bioErrorText(code: string) {
+    switch (code) {
+      case "cancelled":
+        return t("bioCancelled");
+      case "unsupported":
+        return t("bioUnsupported");
+      case "insecure":
+        return t("bioInsecure");
+      case "already":
+        return t("bioAlready");
+      case "noPin":
+        return t("bioNeedPin");
+      default:
+        return t("bioFailed");
+    }
+  }
+
+  async function toggleBiometric(enable: boolean) {
+    if (!userId || bioBusy) return;
+    setBioBusy(true);
+    setBioError("");
+    setBioMsg("");
+    try {
+      if (enable) {
+        await registerBiometric(
+          userId,
+          session?.user?.email || userId,
+          session?.user?.name || "User"
+        );
+        setBioOn(true);
+        setBioMsg(t("bioEnabled"));
+        refreshPinState();
+      } else {
+        await disableBiometric(userId);
+        setBioOn(false);
+        setBioMsg("");
+        refreshPinState();
+      }
+    } catch (err) {
+      const code = biometricErrorCode(err);
+      if (code !== "cancelled") setBioError(bioErrorText(code));
+      setBioOn(isBiometricEnabled(userId));
+    } finally {
+      setBioBusy(false);
+    }
+  }
 
   async function changeLocale(next: AppLocale) {
     await fetch("/api/profile", {
@@ -178,6 +230,8 @@ export function SettingsPage() {
       setPinFlow(null);
       setPendingPin("");
       refreshPinState();
+      setBioError("");
+      setBioMsg(t("bioAfterPin"));
       return;
     }
 
@@ -362,41 +416,45 @@ export function SettingsPage() {
             </button>
           )}
 
-          {pinOn && bioSupported && (
-            <div className="flex items-center gap-3 px-4 py-4">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium text-[15px]">
-                  {bioKind === "face" ? t("faceId") : t("fingerprint")}
+          {pinOn && (
+            <div className="px-4 py-4 space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-[15px]">
+                    {bioKind === "face" ? t("faceId") : t("fingerprint")}
+                  </div>
+                  <div className="text-[12px] text-muted mt-0.5">
+                    {bioSupported
+                      ? t("biometricHint")
+                      : isSecureAppContext()
+                        ? t("bioUnsupported")
+                        : t("bioInsecure")}
+                  </div>
                 </div>
-                <div className="text-[12px] text-muted mt-0.5">
-                  {t("biometricHint")}
-                </div>
-              </div>
-              <Toggle
-                checked={bioOn}
-                onChange={(v) => {
-                  void (async () => {
-                    if (!userId) return;
-                    try {
-                      if (v) {
-                        await registerBiometric(
-                          userId,
-                          session?.user?.email || userId,
-                          session?.user?.name || "User"
-                        );
-                        setBioOn(true);
-                        refreshPinState();
-                      } else {
-                        await disableBiometric(userId);
-                        setBioOn(false);
-                        refreshPinState();
-                      }
-                    } catch {
-                      /* cancelled / unsupported */
+                <Toggle
+                  checked={bioOn}
+                  onChange={(v) => {
+                    if (!bioSupported && v) {
+                      setBioError(
+                        isSecureAppContext()
+                          ? t("bioUnsupported")
+                          : t("bioInsecure")
+                      );
+                      return;
                     }
-                  })();
-                }}
-              />
+                    void toggleBiometric(v);
+                  }}
+                />
+              </div>
+              {bioBusy && (
+                <p className="text-[12px] text-muted">{t("bioPrompt")}</p>
+              )}
+              {bioMsg && !bioError && (
+                <p className="text-[12px] text-[#16A34A]">{bioMsg}</p>
+              )}
+              {bioError && (
+                <p className="text-[12px] text-[#EF4444]">{bioError}</p>
+              )}
             </div>
           )}
 

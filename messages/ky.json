@@ -226,12 +226,21 @@
     "changePin": "ПИНди өзгөртүү",
     "faceId": "Face ID",
     "fingerprint": "Манжа изи",
-    "biometricHint": "ПИН ордуна тез кирүү",
+    "biometricHint": "Которгучту күйгүзүңүз — телефон Face ID / из сурайт",
     "pinCreateHint": "4 орундуу код ойлоп табыңыз",
     "pinConfirmHint": "ПИН-кодду кайталаңыз",
     "pinMismatch": "Коддор дал келбеди. Кайталаңыз",
     "pinDisableTitle": "Учурдагы ПИНди киргизиңиз",
-    "pinCurrentTitle": "Учурдагы ПИНди киргизиңиз"
+    "pinCurrentTitle": "Учурдагы ПИНди киргизиңиз",
+    "bioPrompt": "Түзмөктө ырастаңыз…",
+    "bioEnabled": "Биометрия күйүк. ПИН экранында Face ID / из белгисин басыңыз",
+    "bioAfterPin": "Эми төмөндө Face ID / изди күйгүзүңүз",
+    "bioCancelled": "Ырастоо жокко чыгарылды",
+    "bioUnsupported": "Түзмөк же браузер биометрияны колдобойт",
+    "bioInsecure": "HTTPS же орнотулган колдонмо керек",
+    "bioAlready": "Биометрия катталган",
+    "bioNeedPin": "Адегенде ПИН-кодду күйгүзүңүз",
+    "bioFailed": "Биометрияны күйгүзүү мүмкүн болбоду"
   },
   "pin": {
     "unlockTitle": "ПИН-кодду киргизиңиз",
@@ -243,6 +252,9 @@
     "faceId": "Face ID",
     "fingerprint": "Манжа изи",
     "bioFailed": "Ырастоо ишке ашкан жок",
+    "bioInsecure": "Биометрия үчүн HTTPS керек",
+    "tapFaceId": "Төмөнкү сол жактагы Face ID белгисин басыңыз",
+    "tapFingerprint": "Төмөнкү сол жактагы из белгисин басыңыз",
     "cancel": "Жокко чыгаруу"
   },
   "admin": {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   PIN_LENGTH,
+  biometricErrorCode,
   biometricKind,
   isBiometricEnabled,
   verifyBiometric,
@@ -34,13 +35,15 @@ export function PinLockScreen({
   const [error, setError] = useState("");
   const [shake, setShake] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [bioReady, setBioReady] = useState(false);
   const bio = biometricKind();
-  const bioAvailable =
-    showBiometric &&
-    mode === "unlock" &&
-    typeof window !== "undefined" &&
-    isBiometricEnabled(userId);
   const submitting = useRef(false);
+
+  useEffect(() => {
+    setBioReady(
+      showBiometric && mode === "unlock" && isBiometricEnabled(userId)
+    );
+  }, [showBiometric, mode, userId]);
 
   const fail = useCallback((msg: string) => {
     setError(msg);
@@ -79,26 +82,25 @@ export function PinLockScreen({
   }, [digits, submitPin]);
 
   const tryBiometric = useCallback(async () => {
-    if (!bioAvailable || busy) return;
+    if (!bioReady || busy) return;
     setBusy(true);
     setError("");
     try {
       await verifyBiometric(userId);
       onSuccess("");
-    } catch {
-      fail(t("bioFailed"));
+    } catch (err) {
+      const code = biometricErrorCode(err);
+      if (code === "cancelled") {
+        setError("");
+      } else if (code === "insecure") {
+        fail(t("bioInsecure"));
+      } else {
+        fail(t("bioFailed"));
+      }
     } finally {
       setBusy(false);
     }
-  }, [bioAvailable, busy, fail, onSuccess, t, userId]);
-
-  useEffect(() => {
-    if (mode !== "unlock" || !bioAvailable) return;
-    const id = window.setTimeout(() => {
-      void tryBiometric();
-    }, 350);
-    return () => window.clearTimeout(id);
-  }, [bioAvailable, mode]); // eslint-disable-line react-hooks/exhaustive-deps -- auto once on mount
+  }, [bioReady, busy, fail, onSuccess, t, userId]);
 
   function press(d: string) {
     if (busy || digits.length >= PIN_LENGTH) return;
@@ -130,6 +132,11 @@ export function PinLockScreen({
         </h1>
         {hint && (
           <p className="mt-2 text-[14px] text-muted text-center max-w-xs">{hint}</p>
+        )}
+        {!hint && bioReady && (
+          <p className="mt-2 text-[14px] text-muted text-center max-w-xs">
+            {bio === "face" ? t("tapFaceId") : t("tapFingerprint")}
+          </p>
         )}
 
         <div
@@ -166,11 +173,12 @@ export function PinLockScreen({
 
           <KeyBtn
             onClick={() => void tryBiometric()}
-            disabled={busy || !bioAvailable}
+            disabled={busy || !bioReady}
             aria-label={bio === "face" ? t("faceId") : t("fingerprint")}
-            muted={!bioAvailable}
+            muted={!bioReady}
+            accent={bioReady}
           >
-            {bioAvailable ? (
+            {bioReady ? (
               bio === "face" ? (
                 <ScanFace className="w-7 h-7" strokeWidth={1.6} />
               ) : (
@@ -213,12 +221,14 @@ function KeyBtn({
   onClick,
   disabled,
   muted,
+  accent,
   "aria-label": ariaLabel,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   disabled?: boolean;
   muted?: boolean;
+  accent?: boolean;
   "aria-label"?: string;
 }) {
   return (
@@ -232,6 +242,7 @@ function KeyBtn({
         "text-[28px] font-semibold tabular-nums select-none",
         "bg-card active:bg-surface disabled:opacity-40",
         "border border-line-strong/60 shadow-sm",
+        accent && "text-primary border-primary/40 bg-primary-soft",
         muted && "opacity-0 pointer-events-none border-transparent shadow-none"
       )}
     >

@@ -147,13 +147,49 @@ export function biometricKind(): "face" | "fingerprint" {
   return "fingerprint";
 }
 
+export function isSecureAppContext() {
+  if (typeof window === "undefined") return false;
+  return window.isSecureContext === true;
+}
+
 export async function isBiometricAvailable() {
   if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
+  if (!isSecureAppContext()) return false;
   try {
     return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
   } catch {
     return false;
   }
+}
+
+/** Map WebAuthn / DOM errors to short UI codes. */
+export function biometricErrorCode(err: unknown): string {
+  if (!err || typeof err !== "object") return "failed";
+  const name = "name" in err ? String((err as { name?: string }).name) : "";
+  const message =
+    "message" in err ? String((err as { message?: string }).message) : "";
+  if (name === "NotAllowedError") return "cancelled";
+  if (name === "InvalidStateError") return "already";
+  if (name === "NotSupportedError") return "unsupported";
+  if (name === "SecurityError" || message.includes("secure")) return "insecure";
+  if (String(err) === "Error: unsupported" || String(err) === "unsupported") {
+    return "unsupported";
+  }
+  if (String(err) === "Error: cancelled" || String(err) === "cancelled") {
+    return "cancelled";
+  }
+  if (String(err) === "Error: noPin" || String(err) === "noPin") return "noPin";
+  if (String(err) === "Error: noBio" || String(err) === "noBio") return "noBio";
+  return "failed";
+}
+
+function rpId() {
+  const host = window.location.hostname;
+  // WebAuthn rejects bare IPs and empty host — fall back to undefined (browser default).
+  if (!host || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host === "localhost") {
+    return host === "localhost" ? "localhost" : undefined;
+  }
+  return host;
 }
 
 export async function registerBiometric(
@@ -162,16 +198,20 @@ export async function registerBiometric(
   displayName: string
 ) {
   if (!window.PublicKeyCredential) throw new Error("unsupported");
+  if (!isSecureAppContext()) throw new Error("insecure");
+  const rec = readRecord(userId);
+  if (!rec) throw new Error("noPin");
+
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const userIdBytes = new TextEncoder().encode(userId);
+  const id = rpId();
 
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge,
-      rp: {
-        name: "Finance",
-        id: window.location.hostname,
-      },
+      rp: id
+        ? { name: "Finance", id }
+        : { name: "Finance" },
       user: {
         id: userIdBytes,
         name: userName,
@@ -184,15 +224,14 @@ export async function registerBiometric(
       authenticatorSelection: {
         authenticatorAttachment: "platform",
         userVerification: "required",
-        residentKey: "preferred",
+        residentKey: "discouraged",
+        requireResidentKey: false,
       },
-      timeout: 60_000,
+      timeout: 90_000,
     },
   })) as PublicKeyCredential | null;
 
   if (!cred) throw new Error("cancelled");
-  const rec = readRecord(userId);
-  if (!rec) throw new Error("noPin");
   writeRecord(userId, {
     ...rec,
     biometric: true,
@@ -209,19 +248,21 @@ export async function disableBiometric(userId: string) {
 export async function verifyBiometric(userId: string) {
   const rec = readRecord(userId);
   if (!rec?.credentialId) throw new Error("noBio");
+  if (!isSecureAppContext()) throw new Error("insecure");
   const challenge = crypto.getRandomValues(new Uint8Array(32));
+  const id = rpId();
   const cred = await navigator.credentials.get({
     publicKey: {
       challenge,
+      ...(id ? { rpId: id } : {}),
       allowCredentials: [
         {
           id: base64ToBytes(rec.credentialId),
           type: "public-key",
-          transports: ["internal"],
         },
       ],
       userVerification: "required",
-      timeout: 60_000,
+      timeout: 90_000,
     },
   });
   if (!cred) throw new Error("cancelled");

@@ -226,12 +226,21 @@
     "changePin": "PINni oʻzgartirish",
     "faceId": "Face ID",
     "fingerprint": "Barmoq izi",
-    "biometricHint": "PIN oʻrniga tez kirish",
+    "biometricHint": "Kalitni yoqing — telefon Face ID / iz soʻraydi",
     "pinCreateHint": "4 xonali kod yarating",
     "pinConfirmHint": "PIN-kodni takrorlang",
     "pinMismatch": "Kodlar mos kelmadi. Qayta urinib koʻring",
     "pinDisableTitle": "Joriy PINni kiriting",
-    "pinCurrentTitle": "Joriy PINni kiriting"
+    "pinCurrentTitle": "Joriy PINni kiriting",
+    "bioPrompt": "Qurilmada tasdiqlang…",
+    "bioEnabled": "Biometriya yoqildi. PIN ekranida Face ID / iz belgisini bosing",
+    "bioAfterPin": "Endi pastda Face ID / izni yoqing",
+    "bioCancelled": "Tasdiq bekor qilindi",
+    "bioUnsupported": "Qurilma yoki brauzer biometriyani qoʻllamaydi",
+    "bioInsecure": "HTTPS yoki oʻrnatilgan ilova kerak",
+    "bioAlready": "Biometriya allaqachon roʻyxatdan oʻtgan",
+    "bioNeedPin": "Avval PIN-kodni yoqing",
+    "bioFailed": "Biometriyani yoqib boʻlmadi"
   },
   "pin": {
     "unlockTitle": "PIN-kodni kiriting",
@@ -243,6 +252,9 @@
     "faceId": "Face ID",
     "fingerprint": "Barmoq izi",
     "bioFailed": "Tasdiqlab boʻlmadi",
+    "bioInsecure": "Biometriya uchun HTTPS kerak",
+    "tapFaceId": "Pastki chapdagi Face ID belgisini bosing",
+    "tapFingerprint": "Pastki chapdagi iz belgisini bosing",
     "cancel": "Bekor qilish"
   },
   "admin": {

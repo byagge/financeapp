@@ -226,12 +226,21 @@
     "changePin": "ПИНни ўзгартириш",
     "faceId": "Face ID",
     "fingerprint": "Бармоқ изи",
-    "biometricHint": "ПИН ўрнига тез кириш",
+    "biometricHint": "Калитни ёқинг — телефон Face ID / из сўрайди",
     "pinCreateHint": "4 хонали код яратинг",
     "pinConfirmHint": "ПИН-кодни такрорланг",
     "pinMismatch": "Кодлар мос келмади. Қайта уриниб кўринг",
     "pinDisableTitle": "Жорий ПИНни киритинг",
-    "pinCurrentTitle": "Жорий ПИНни киритинг"
+    "pinCurrentTitle": "Жорий ПИНни киритинг",
+    "bioPrompt": "Қурилмада тасдиқланг…",
+    "bioEnabled": "Биометрия ёқилди. ПИН экранида Face ID / из белгисини босинг",
+    "bioAfterPin": "Энди пастда Face ID / изни ёқинг",
+    "bioCancelled": "Тасдиқ бекор қилинди",
+    "bioUnsupported": "Қурилма ёки браузер биометрияни қўлламайди",
+    "bioInsecure": "HTTPS ёки ўрнатилган илова керак",
+    "bioAlready": "Биометрия аллақачон рўйхатдан ўтган",
+    "bioNeedPin": "Аввал ПИН-кодни ёқинг",
+    "bioFailed": "Биометрияни ёқиб бўлмади"
   },
   "pin": {
     "unlockTitle": "ПИН-кодни киритинг",
@@ -243,6 +252,9 @@
     "faceId": "Face ID",
     "fingerprint": "Бармоқ изи",
     "bioFailed": "Тасдиқлаб бўлмади",
+    "bioInsecure": "Биометрия учун HTTPS керак",
+    "tapFaceId": "Пастки чапдаги Face ID белгисини босинг",
+    "tapFingerprint": "Пастки чапдаги из белгисини босинг",
     "cancel": "Бекор қилиш"
   },
   "admin": {
