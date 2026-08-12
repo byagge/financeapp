@@ -220,7 +220,30 @@
     "themeSystem": "System",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "city": "City"
+    "city": "City",
+    "pin": "PIN code",
+    "pinHint": "Ask when opening the app",
+    "changePin": "Change PIN",
+    "faceId": "Face ID",
+    "fingerprint": "Fingerprint",
+    "biometricHint": "Quick unlock instead of PIN",
+    "pinCreateHint": "Create a 4-digit code",
+    "pinConfirmHint": "Confirm your PIN",
+    "pinMismatch": "PINs don’t match. Try again",
+    "pinDisableTitle": "Enter current PIN",
+    "pinCurrentTitle": "Enter current PIN"
+  },
+  "pin": {
+    "unlockTitle": "Enter PIN",
+    "createTitle": "Create PIN",
+    "confirmTitle": "Confirm PIN",
+    "verifyTitle": "Enter PIN",
+    "wrong": "Wrong PIN",
+    "delete": "Delete",
+    "faceId": "Face ID",
+    "fingerprint": "Fingerprint",
+    "bioFailed": "Could not verify",
+    "cancel": "Cancel"
   },
   "admin": {
     "title": "Admin panel",
@@ -230,7 +253,10 @@
     "empty": "No users",
     "roleAdmin": "Admin",
     "roleUser": "User",
-    "confirmDelete": "Delete this user?"
+    "confirmDelete": "Delete this user?",
+    "lastOnline": "Last online",
+    "onlineNow": "online now",
+    "neverOnline": "never"
   },
   "analytics": {
     "title": "Analytics",

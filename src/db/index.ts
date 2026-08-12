@@ -95,6 +95,9 @@ function ensureSchema(sqlite: Database.Database) {
       `ALTER TABLE transactions ADD COLUMN exchange_rate REAL NOT NULL DEFAULT 1`
     );
   }
+  if (!columnExists(sqlite, "users", "last_online_at")) {
+    sqlite.exec(`ALTER TABLE users ADD COLUMN last_online_at TEXT`);
+  }
 
   if (!isBuildPhase() && !globalForDb.migrated) {
     ensureAdmin(sqlite);

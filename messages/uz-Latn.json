@@ -220,7 +220,30 @@
     "themeSystem": "Tizim",
     "themeLight": "Yorugʻ",
     "themeDark": "Qorongʻu",
-    "city": "Shahar"
+    "city": "Shahar",
+    "pin": "PIN-kod",
+    "pinHint": "Ilova ochilganda soʻraladi",
+    "changePin": "PINni oʻzgartirish",
+    "faceId": "Face ID",
+    "fingerprint": "Barmoq izi",
+    "biometricHint": "PIN oʻrniga tez kirish",
+    "pinCreateHint": "4 xonali kod yarating",
+    "pinConfirmHint": "PIN-kodni takrorlang",
+    "pinMismatch": "Kodlar mos kelmadi. Qayta urinib koʻring",
+    "pinDisableTitle": "Joriy PINni kiriting",
+    "pinCurrentTitle": "Joriy PINni kiriting"
+  },
+  "pin": {
+    "unlockTitle": "PIN-kodni kiriting",
+    "createTitle": "PIN-kod yarating",
+    "confirmTitle": "PIN-kodni tasdiqlang",
+    "verifyTitle": "PIN-kodni kiriting",
+    "wrong": "Notoʻgʻri PIN",
+    "delete": "Oʻchirish",
+    "faceId": "Face ID",
+    "fingerprint": "Barmoq izi",
+    "bioFailed": "Tasdiqlab boʻlmadi",
+    "cancel": "Bekor qilish"
   },
   "admin": {
     "title": "Admin-panel",
@@ -230,7 +253,10 @@
     "empty": "Foydalanuvchilar yoʻq",
     "roleAdmin": "Admin",
     "roleUser": "Foydalanuvchi",
-    "confirmDelete": "Bu foydalanuvchini oʻchirish?"
+    "confirmDelete": "Bu foydalanuvchini oʻchirish?",
+    "lastOnline": "Oxirgi onlayn",
+    "onlineNow": "hozir onlayn",
+    "neverOnline": "hali kirmagan"
   },
   "analytics": {
     "title": "Tahlil",

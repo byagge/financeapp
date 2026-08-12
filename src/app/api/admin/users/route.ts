@@ -34,6 +34,7 @@ export async function GET() {
       role: users.role,
       locale: users.locale,
       createdAt: users.createdAt,
+      lastOnlineAt: users.lastOnlineAt,
     })
     .from(users)
     .orderBy(asc(users.createdAt))

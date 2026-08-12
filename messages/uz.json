@@ -220,7 +220,30 @@
     "themeSystem": "Тизим",
     "themeLight": "Ёруғ",
     "themeDark": "Қоронғу",
-    "city": "Шаҳар"
+    "city": "Шаҳар",
+    "pin": "ПИН-код",
+    "pinHint": "Илова очилганда сўралади",
+    "changePin": "ПИНни ўзгартириш",
+    "faceId": "Face ID",
+    "fingerprint": "Бармоқ изи",
+    "biometricHint": "ПИН ўрнига тез кириш",
+    "pinCreateHint": "4 хонали код яратинг",
+    "pinConfirmHint": "ПИН-кодни такрорланг",
+    "pinMismatch": "Кодлар мос келмади. Қайта уриниб кўринг",
+    "pinDisableTitle": "Жорий ПИНни киритинг",
+    "pinCurrentTitle": "Жорий ПИНни киритинг"
+  },
+  "pin": {
+    "unlockTitle": "ПИН-кодни киритинг",
+    "createTitle": "ПИН-код яратинг",
+    "confirmTitle": "ПИН-кодни тасдиқланг",
+    "verifyTitle": "ПИН-кодни киритинг",
+    "wrong": "Нотўғри ПИН",
+    "delete": "Ўчириш",
+    "faceId": "Face ID",
+    "fingerprint": "Бармоқ изи",
+    "bioFailed": "Тасдиқлаб бўлмади",
+    "cancel": "Бекор қилиш"
   },
   "admin": {
     "title": "Админ-панель",
@@ -230,7 +253,10 @@
     "empty": "Фойдаланувчилар йўқ",
     "roleAdmin": "Админ",
     "roleUser": "Фойдаланувчи",
-    "confirmDelete": "Бу фойдаланувчини ўчириш?"
+    "confirmDelete": "Бу фойдаланувчини ўчириш?",
+    "lastOnline": "Охирги онлайн",
+    "onlineNow": "ҳозир онлайн",
+    "neverOnline": "ҳали кирмаган"
   },
   "analytics": {
     "title": "Таҳлил",

@@ -220,7 +220,30 @@
     "themeSystem": "Система",
     "themeLight": "Жарык",
     "themeDark": "Караңгы",
-    "city": "Шаар"
+    "city": "Шаар",
+    "pin": "ПИН-код",
+    "pinHint": "Колдонмо ачылганда суралат",
+    "changePin": "ПИНди өзгөртүү",
+    "faceId": "Face ID",
+    "fingerprint": "Манжа изи",
+    "biometricHint": "ПИН ордуна тез кирүү",
+    "pinCreateHint": "4 орундуу код ойлоп табыңыз",
+    "pinConfirmHint": "ПИН-кодду кайталаңыз",
+    "pinMismatch": "Коддор дал келбеди. Кайталаңыз",
+    "pinDisableTitle": "Учурдагы ПИНди киргизиңиз",
+    "pinCurrentTitle": "Учурдагы ПИНди киргизиңиз"
+  },
+  "pin": {
+    "unlockTitle": "ПИН-кодду киргизиңиз",
+    "createTitle": "ПИН-код түзүңүз",
+    "confirmTitle": "ПИН-кодду ырастаңыз",
+    "verifyTitle": "ПИН-кодду киргизиңиз",
+    "wrong": "ПИН туура эмес",
+    "delete": "Өчүрүү",
+    "faceId": "Face ID",
+    "fingerprint": "Манжа изи",
+    "bioFailed": "Ырастоо ишке ашкан жок",
+    "cancel": "Жокко чыгаруу"
   },
   "admin": {
     "title": "Админ панели",
@@ -230,7 +253,10 @@
     "empty": "Колдонуучу жок",
     "roleAdmin": "Админ",
     "roleUser": "Колдонуучу",
-    "confirmDelete": "Бул колдонуучуну өчүрөсүзбү?"
+    "confirmDelete": "Бул колдонуучуну өчүрөсүзбү?",
+    "lastOnline": "Акыркы онлайн",
+    "onlineNow": "азыр онлайн",
+    "neverOnline": "кирген эмес"
   },
   "analytics": {
     "title": "Аналитика",

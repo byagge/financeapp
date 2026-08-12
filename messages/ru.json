@@ -220,7 +220,30 @@
     "themeSystem": "Системная",
     "themeLight": "Светлая",
     "themeDark": "Тёмная",
-    "city": "Город"
+    "city": "Город",
+    "pin": "ПИН-код",
+    "pinHint": "Запрашивать при открытии приложения",
+    "changePin": "Сменить ПИН",
+    "faceId": "Face ID",
+    "fingerprint": "Отпечаток пальца",
+    "biometricHint": "Быстрый вход вместо ПИН-кода",
+    "pinCreateHint": "Придумайте 4-значный код",
+    "pinConfirmHint": "Повторите ПИН-код",
+    "pinMismatch": "Коды не совпали. Попробуйте снова",
+    "pinDisableTitle": "Введите текущий ПИН",
+    "pinCurrentTitle": "Введите текущий ПИН"
+  },
+  "pin": {
+    "unlockTitle": "Введите ПИН-код",
+    "createTitle": "Создайте ПИН-код",
+    "confirmTitle": "Подтвердите ПИН-код",
+    "verifyTitle": "Введите ПИН-код",
+    "wrong": "Неверный ПИН-код",
+    "delete": "Стереть",
+    "faceId": "Face ID",
+    "fingerprint": "Отпечаток",
+    "bioFailed": "Не удалось подтвердить",
+    "cancel": "Отмена"
   },
   "admin": {
     "title": "Админ-панель",
@@ -230,7 +253,10 @@
     "empty": "Нет пользователей",
     "roleAdmin": "Админ",
     "roleUser": "Пользователь",
-    "confirmDelete": "Удалить этого пользователя?"
+    "confirmDelete": "Удалить этого пользователя?",
+    "lastOnline": "Последний онлайн",
+    "onlineNow": "сейчас в сети",
+    "neverOnline": "ещё не заходил"
   },
   "analytics": {
     "title": "Аналитика",

@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@/i18n/routing";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { useUserCurrencies } from "@/hooks/useFinance";
+import { markLocked } from "@/lib/appLock";
 import { BASE_CURRENCY } from "@/lib/currency";
 import { formatRateValue } from "@/lib/format";
 
@@ -53,6 +54,7 @@ export function MorePage() {
   }, [ratesData?.rates, walletsData?.items]);
 
   function logout() {
+    if (session?.user?.id) markLocked(session.user.id);
     signOut({ callbackUrl: `/${locale}/login` });
   }
 

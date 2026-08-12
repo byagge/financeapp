@@ -4,12 +4,14 @@ import { ChevronLeft, ChevronRight, Eye, EyeOff } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAppLock } from "@/components/providers/AppLockProvider";
 import {
   ThemePreference,
   useTheme,
 } from "@/components/providers/ThemeProvider";
 import { LocaleFlag } from "@/components/shared/LocaleFlag";
+import { PinLockScreen } from "@/components/shared/PinLockScreen";
 import {
   localeFlagCountry,
   localeNativeName,
@@ -20,10 +22,29 @@ import { Link, useRouter } from "@/i18n/routing";
 import { useHideBalance } from "@/hooks/useHideBalance";
 import { useWeatherCity } from "@/hooks/useWeather";
 import {
+  biometricKind,
+  clearPin,
+  disableBiometric,
+  hasPin,
+  isBiometricAvailable,
+  isBiometricEnabled,
+  registerBiometric,
+  setPin,
+} from "@/lib/appLock";
+import {
   WEATHER_CITIES,
   cityLabel,
   type WeatherCityId,
 } from "@/lib/weatherCities";
+
+type PinFlow =
+  | null
+  | "setup"
+  | "confirm"
+  | "disable"
+  | "change-verify"
+  | "change-setup"
+  | "change-confirm";
 
 export function SettingsPage() {
   const t = useTranslations("settings");
@@ -31,11 +52,13 @@ export function SettingsPage() {
   const tCommon = useTranslations("common");
   const locale = useLocale() as AppLocale;
   const router = useRouter();
-  const { update } = useSession();
+  const { data: session, update } = useSession();
   const { hidden, setHidden } = useHideBalance();
   const { preference, setPreference } = useTheme();
   const { cityId, setCityId } = useWeatherCity();
+  const { refreshPinState } = useAppLock();
   const qc = useQueryClient();
+  const userId = session?.user?.id || "";
 
   const [langOpen, setLangOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
@@ -48,6 +71,22 @@ export function SettingsPage() {
   const [passMsg, setPassMsg] = useState("");
   const [passError, setPassError] = useState("");
   const [savingPass, setSavingPass] = useState(false);
+
+  const [pinOn, setPinOn] = useState(false);
+  const [bioOn, setBioOn] = useState(false);
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioKind, setBioKind] = useState<"face" | "fingerprint">("fingerprint");
+  const [pinFlow, setPinFlow] = useState<PinFlow>(null);
+  const [pendingPin, setPendingPin] = useState("");
+  const [pinMismatch, setPinMismatch] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    setPinOn(hasPin(userId));
+    setBioOn(isBiometricEnabled(userId));
+    setBioKind(biometricKind());
+    void isBiometricAvailable().then(setBioSupported);
+  }, [userId, pinFlow]);
 
   async function changeLocale(next: AppLocale) {
     await fetch("/api/profile", {
@@ -117,8 +156,106 @@ export function SettingsPage() {
     qc.invalidateQueries({ queryKey: ["weather"] });
   }
 
+  async function handlePinSuccess(pin: string) {
+    if (!userId) return;
+    setPinMismatch(false);
+
+    if (pinFlow === "setup") {
+      setPendingPin(pin);
+      setPinFlow("confirm");
+      return;
+    }
+
+    if (pinFlow === "confirm") {
+      if (pin !== pendingPin) {
+        setPinMismatch(true);
+        setPendingPin("");
+        setPinFlow("setup");
+        return;
+      }
+      await setPin(userId, pin);
+      setPinOn(true);
+      setPinFlow(null);
+      setPendingPin("");
+      refreshPinState();
+      return;
+    }
+
+    if (pinFlow === "disable") {
+      clearPin(userId);
+      setPinOn(false);
+      setBioOn(false);
+      setPinFlow(null);
+      refreshPinState();
+      return;
+    }
+
+    if (pinFlow === "change-verify") {
+      setPinFlow("change-setup");
+      return;
+    }
+
+    if (pinFlow === "change-setup") {
+      setPendingPin(pin);
+      setPinFlow("change-confirm");
+      return;
+    }
+
+    if (pinFlow === "change-confirm") {
+      if (pin !== pendingPin) {
+        setPinMismatch(true);
+        setPendingPin("");
+        setPinFlow("change-setup");
+        return;
+      }
+      await setPin(userId, pin);
+      setPinFlow(null);
+      setPendingPin("");
+      refreshPinState();
+    }
+  }
+
+  const pinOverlay =
+    pinFlow && userId ? (
+      <PinLockScreen
+        key={`${pinFlow}-${pinMismatch ? "m" : "ok"}`}
+        userId={userId}
+        mode={
+          pinFlow === "disable" || pinFlow === "change-verify"
+            ? "verify"
+            : pinFlow === "confirm" || pinFlow === "change-confirm"
+              ? "confirm"
+              : "setup"
+        }
+        title={
+          pinMismatch
+            ? t("pinMismatch")
+            : pinFlow === "disable"
+              ? t("pinDisableTitle")
+              : pinFlow === "change-verify"
+                ? t("pinCurrentTitle")
+                : undefined
+        }
+        hint={
+          pinFlow === "setup" || pinFlow === "change-setup"
+            ? t("pinCreateHint")
+            : pinFlow === "confirm" || pinFlow === "change-confirm"
+              ? t("pinConfirmHint")
+              : undefined
+        }
+        showBiometric={false}
+        onSuccess={(pin) => void handlePinSuccess(pin)}
+        onCancel={() => {
+          setPinFlow(null);
+          setPendingPin("");
+          setPinMismatch(false);
+        }}
+      />
+    ) : null;
+
   return (
     <div className="space-y-5 pb-6 max-w-lg">
+      {pinOverlay}
       <header className="flex items-center gap-2 pt-1 -ml-1">
         <Link
           href="/more"
@@ -190,6 +327,78 @@ export function SettingsPage() {
             <span className="text-[14px] text-muted">{t("change")}</span>
             <ChevronRight className="w-4 h-4 text-muted shrink-0" />
           </button>
+
+          <div className="flex items-center gap-3 px-4 py-4">
+            <div className="flex-1 min-w-0">
+              <div className="font-medium text-[15px]">{t("pin")}</div>
+              <div className="text-[12px] text-muted mt-0.5">
+                {t("pinHint")}
+              </div>
+            </div>
+            <Toggle
+              checked={pinOn}
+              onChange={(v) => {
+                if (v) {
+                  setPinFlow("setup");
+                  setPendingPin("");
+                } else if (pinOn) {
+                  setPinFlow("disable");
+                }
+              }}
+            />
+          </div>
+
+          {pinOn && (
+            <button
+              type="button"
+              onClick={() => {
+                setPinFlow("change-verify");
+                setPendingPin("");
+              }}
+              className="w-full flex items-center gap-3 px-4 py-4 text-left active:bg-surface"
+            >
+              <span className="flex-1 font-medium text-[15px]">{t("changePin")}</span>
+              <ChevronRight className="w-4 h-4 text-muted shrink-0" />
+            </button>
+          )}
+
+          {pinOn && bioSupported && (
+            <div className="flex items-center gap-3 px-4 py-4">
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-[15px]">
+                  {bioKind === "face" ? t("faceId") : t("fingerprint")}
+                </div>
+                <div className="text-[12px] text-muted mt-0.5">
+                  {t("biometricHint")}
+                </div>
+              </div>
+              <Toggle
+                checked={bioOn}
+                onChange={(v) => {
+                  void (async () => {
+                    if (!userId) return;
+                    try {
+                      if (v) {
+                        await registerBiometric(
+                          userId,
+                          session?.user?.email || userId,
+                          session?.user?.name || "User"
+                        );
+                        setBioOn(true);
+                        refreshPinState();
+                      } else {
+                        await disableBiometric(userId);
+                        setBioOn(false);
+                        refreshPinState();
+                      }
+                    } catch {
+                      /* cancelled / unsupported */
+                    }
+                  })();
+                }}
+              />
+            </div>
+          )}
 
           <div className="flex items-center gap-3 px-4 py-4">
             <div className="flex-1 min-w-0">

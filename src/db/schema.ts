@@ -8,6 +8,7 @@ export const users = sqliteTable("users", {
   role: text("role").notNull().default("user"), // user | admin
   locale: text("locale").notNull().default("ru"),
   createdAt: text("created_at").notNull(),
+  lastOnlineAt: text("last_online_at"),
 });
 
 export const people = sqliteTable("people", {

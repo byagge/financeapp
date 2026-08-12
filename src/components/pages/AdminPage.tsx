@@ -3,8 +3,10 @@
 import { Plus, Shield, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { formatDistanceToNow, parseISO } from "date-fns";
+import { dateFnsLocale } from "@/lib/locale";
 import { useRouter } from "@/i18n/routing";
 import { fetchJson } from "@/lib/types";
 
@@ -15,12 +17,34 @@ type AdminUser = {
   role: string;
   locale: string;
   createdAt: string;
+  lastOnlineAt: string | null;
 };
+
+function formatLastOnline(
+  value: string | null | undefined,
+  locale: string,
+  neverLabel: string,
+  onlineLabel: string
+) {
+  if (!value) return neverLabel;
+  try {
+    const date = parseISO(value);
+    const age = Date.now() - date.getTime();
+    if (age < 90_000) return onlineLabel;
+    return formatDistanceToNow(date, {
+      addSuffix: true,
+      locale: dateFnsLocale(locale),
+    });
+  } catch {
+    return neverLabel;
+  }
+}
 
 export function AdminPage() {
   const t = useTranslations("admin");
   const tAuth = useTranslations("auth");
   const tCommon = useTranslations("common");
+  const locale = useLocale();
   const { data: session, status } = useSession();
   const router = useRouter();
   const qc = useQueryClient();
@@ -42,6 +66,7 @@ export function AdminPage() {
     queryKey: ["admin-users"],
     queryFn: () => fetchJson<{ items: AdminUser[] }>("/api/admin/users"),
     enabled: session?.user?.role === "admin",
+    refetchInterval: 30_000,
   });
 
   const create = useMutation({
@@ -164,34 +189,53 @@ export function AdminPage() {
         </div>
       ) : (
         <div className="bg-card rounded-[24px] divide-y divide-line overflow-hidden shadow-card">
-          {items.map((u) => (
-            <div key={u.id} className="flex items-center gap-3 px-4 py-3.5">
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold truncate">{u.name}</div>
-                <div className="text-xs text-muted truncate">{u.email}</div>
-              </div>
-              <span
-                className={`text-[11px] font-semibold rounded-full px-2.5 py-1 shrink-0 ${
-                  u.role === "admin"
-                    ? "bg-primary-soft text-primary"
-                    : "bg-background text-muted-strong"
-                }`}
-              >
-                {u.role === "admin" ? t("roleAdmin") : t("roleUser")}
-              </span>
-              {u.id !== session.user.id && (
-                <button
-                  type="button"
-                  className="p-2 rounded-xl hover:bg-danger-soft text-[#EF4444] shrink-0"
-                  onClick={() => {
-                    if (confirm(t("confirmDelete"))) remove.mutate(u.id);
-                  }}
+          {items.map((u) => {
+            const onlineLabel = formatLastOnline(
+              u.lastOnlineAt,
+              locale,
+              t("neverOnline"),
+              t("onlineNow")
+            );
+            const isOnline =
+              u.lastOnlineAt &&
+              Date.now() - new Date(u.lastOnlineAt).getTime() < 90_000;
+
+            return (
+              <div key={u.id} className="flex items-center gap-3 px-4 py-3.5">
+                <div className="flex-1 min-w-0">
+                  <div className="font-semibold truncate">{u.name}</div>
+                  <div className="text-xs text-muted truncate">{u.email}</div>
+                  <div
+                    className={`mt-1 text-[11px] font-medium truncate ${
+                      isOnline ? "text-primary" : "text-muted"
+                    }`}
+                  >
+                    {t("lastOnline")}: {onlineLabel}
+                  </div>
+                </div>
+                <span
+                  className={`text-[11px] font-semibold rounded-full px-2.5 py-1 shrink-0 ${
+                    u.role === "admin"
+                      ? "bg-primary-soft text-primary"
+                      : "bg-background text-muted-strong"
+                  }`}
                 >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          ))}
+                  {u.role === "admin" ? t("roleAdmin") : t("roleUser")}
+                </span>
+                {u.id !== session.user.id && (
+                  <button
+                    type="button"
+                    className="p-2 rounded-xl hover:bg-danger-soft text-[#EF4444] shrink-0"
+                    onClick={() => {
+                      if (confirm(t("confirmDelete"))) remove.mutate(u.id);
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
