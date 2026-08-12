@@ -14,6 +14,7 @@ import { useRouter } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
 import { Avatar } from "@/components/shared/Avatar";
 import { CurrencyFlag } from "@/components/shared/CurrencyFlag";
+import { DatePickerField } from "@/components/shared/DatePickerField";
 import {
   FinanceFlowCard,
   buildExpenseSegments,
@@ -97,7 +98,6 @@ export function HistoryPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const qc = useQueryClient();
-  const dateInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const scrollingToRef = useRef<string | null>(null);
@@ -272,16 +272,6 @@ export function HistoryPage() {
     return () => observer.disconnect();
   }, [groups, isLoading]);
 
-  function openCalendar() {
-    const el = dateInputRef.current;
-    if (!el) return;
-    try {
-      el.showPicker?.();
-    } catch {
-      el.click();
-    }
-  }
-
   function scrollToDate(iso: string) {
     setHeaderDate(iso);
     const el = listRef.current?.querySelector<HTMLElement>(
@@ -315,34 +305,21 @@ export function HistoryPage() {
     <div className="pb-4">
       <header className="sticky top-0 z-30 -mx-5 px-5 pt-1 pb-3 bg-background/95 backdrop-blur-md border-b border-line/80">
         <div className="flex items-center justify-between gap-2">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={openCalendar}
-              className="w-11 h-11 rounded-xl border border-line-strong bg-card flex items-center justify-center"
-              aria-label={t("pickDate")}
-            >
-              <CalendarDays className="w-5 h-5 text-muted-strong" />
-            </button>
-            <input
-              ref={dateInputRef}
-              type="date"
-              value={headerDate}
-              onChange={(e) => onPickDate(e.target.value)}
-              className="absolute inset-0 opacity-0 pointer-events-none w-full h-full"
-              tabIndex={-1}
-              aria-hidden
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={openCalendar}
-            className="flex-1 min-w-0 text-center font-bold text-[17px] capitalize tracking-[-0.02em] truncate px-2"
-            title={t("pickDate")}
+          <DatePickerField
+            value={headerDate}
+            onChange={onPickDate}
+            aria-label={t("pickDate")}
+            className="flex flex-1 min-w-0 items-center gap-2"
           >
-            {formatHeaderShort(headerDate, locale, t("today"), t("yesterday"))}
-          </button>
+            <div className="flex flex-1 min-w-0 items-center gap-2">
+              <div className="w-11 h-11 rounded-xl border border-line-strong bg-card flex items-center justify-center shrink-0">
+                <CalendarDays className="w-5 h-5 text-muted-strong" />
+              </div>
+              <div className="flex-1 min-w-0 text-center font-bold text-[17px] capitalize tracking-[-0.02em] truncate px-2">
+                {formatHeaderShort(headerDate, locale, t("today"), t("yesterday"))}
+              </div>
+            </div>
+          </DatePickerField>
 
           <button
             type="button"

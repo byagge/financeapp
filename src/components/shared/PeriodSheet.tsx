@@ -5,8 +5,9 @@ import { format } from "date-fns";
 import { dateFnsLocale } from "@/lib/locale";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { DatePickerField } from "@/components/shared/DatePickerField";
 import {
   formatDisplayDate,
   getPeriodRange,
@@ -36,8 +37,6 @@ export function PeriodSheet({
   const [to, setTo] = useState(initialTo);
   const [quick, setQuick] = useState<QuickKey | "custom" | null>(null);
   const [mounted, setMounted] = useState(false);
-  const fromRef = useRef<HTMLInputElement>(null);
-  const toRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -115,7 +114,6 @@ export function PeriodSheet({
             label={t("start")}
             value={from}
             display={formatDisplayDate(from)}
-            inputRef={fromRef}
             onChange={(v) => {
               setFrom(v);
               setQuick("custom");
@@ -125,7 +123,6 @@ export function PeriodSheet({
             label={t("end")}
             value={to}
             display={formatDisplayDate(to)}
-            inputRef={toRef}
             onChange={(v) => {
               setTo(v);
               setQuick("custom");
@@ -172,53 +169,25 @@ function DateField({
   label,
   value,
   display,
-  inputRef,
   onChange,
 }: {
   label: string;
   value: string;
   display: string;
-  inputRef: React.RefObject<HTMLInputElement | null>;
   onChange: (v: string) => void;
 }) {
-  function openPicker() {
-    const el = inputRef.current;
-    if (!el) return;
-    try {
-      if (typeof el.showPicker === "function") {
-        el.showPicker();
-        return;
-      }
-    } catch {
-      /* fall through */
-    }
-    el.focus();
-    el.click();
-  }
-
   return (
-    <button
-      type="button"
-      onClick={openPicker}
-      className="relative w-full rounded-[18px] bg-background px-4 py-3.5 min-h-[72px] text-left active:bg-surface/80"
+    <DatePickerField
+      value={value}
+      onChange={onChange}
+      aria-label={label}
+      className="w-full rounded-[18px] bg-background px-4 py-3.5 min-h-[72px] text-left active:bg-surface/80"
     >
       <div className="text-[13px] text-muted-strong font-medium">{label}</div>
       <div className="mt-1.5 w-full flex items-center justify-between gap-2">
         <span className="text-[17px] font-semibold tabular-nums">{display}</span>
         <CalendarDays className="w-5 h-5 text-muted-strong shrink-0" strokeWidth={1.8} />
       </div>
-      <input
-        ref={inputRef}
-        type="date"
-        value={value}
-        onChange={(e) => {
-          if (e.target.value) onChange(e.target.value);
-        }}
-        onClick={(e) => e.stopPropagation()}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-      />
-    </button>
+    </DatePickerField>
   );
 }

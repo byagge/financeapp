@@ -3,17 +3,46 @@
 import { X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { format, parseISO } from "date-fns";
+import { dateFnsLocale } from "@/lib/locale";
+import { useRouter } from "@/i18n/routing";
+import { PeriodPills } from "@/components/mobile/PeriodPills";
 import { Avatar } from "@/components/shared/Avatar";
+import { FinanceFlowCard } from "@/components/shared/FinanceFlowCard";
 import { useTransactions } from "@/hooks/useFinance";
 import { formatBalance, formatDayLabel, formatMoney } from "@/lib/format";
 import {
-  formatPeriodLabel,
-  getPeriodRange,
-  type Period,
+  defaultPeriodFilter,
+  formatRangeShort,
+  type PeriodFilter,
 } from "@/lib/period";
 import type { PersonItem, TxItem } from "@/lib/types";
 
-const PERIODS: Period[] = ["day", "week", "month", "year"];
+function periodTitle(
+  period: PeriodFilter,
+  locale: string,
+  forMonth: (month: string) => string,
+  forRange: (range: string) => string,
+  todayLabel: string,
+  weekLabel: string
+) {
+  const loc = dateFnsLocale(locale);
+  if (period.key === "day") return todayLabel;
+  if (period.key === "week") return weekLabel;
+  try {
+    const from = parseISO(period.from);
+    const to = parseISO(period.to);
+    const sameMonth =
+      from.getFullYear() === to.getFullYear() &&
+      from.getMonth() === to.getMonth();
+    if (sameMonth) {
+      return forMonth(format(from, "LLLL", { locale: loc }));
+    }
+  } catch {
+    /* fall through */
+  }
+  return forRange(formatRangeShort(period.from, period.to));
+}
 
 export function PersonReportSheet({
   person,
@@ -24,25 +53,48 @@ export function PersonReportSheet({
 }) {
   const t = useTranslations("analytics");
   const tPeople = useTranslations("people");
-  const tHome = useTranslations("home");
+  const tPeriod = useTranslations("period");
   const tCommon = useTranslations("common");
   const locale = useLocale();
-  const [period, setPeriod] = useState<Period>("month");
-  const range = getPeriodRange(period);
+  const router = useRouter();
+  const [period, setPeriod] = useState<PeriodFilter>(() =>
+    defaultPeriodFilter("day")
+  );
 
   const { data, isLoading } = useTransactions({
     personId: person.id,
-    from: range.from,
-    to: range.to,
+    from: period.from,
+    to: period.to,
   });
 
   const items = data?.items || [];
   const report = useMemo(() => buildPersonReport(items), [items]);
-  const flowMax = Math.max(report.income, report.expense, 1);
   const dateMax = useMemo(
     () => Math.max(...report.byDate.map((d) => Math.max(d.income, d.expense)), 1),
     [report.byDate]
   );
+
+  const title = periodTitle(
+    period,
+    locale,
+    (month) => t("forMonth", { month }),
+    (range) => t("forRange", { range }),
+    tPeriod("today"),
+    tPeriod("week")
+  );
+
+  function goHistory(extra: Record<string, string>) {
+    const qs = new URLSearchParams({
+      from: period.from,
+      to: period.to,
+      personId: person.id,
+      ...extra,
+    });
+    onClose();
+    router.push(`/history?${qs.toString()}`);
+  }
+
+  const hasData = report.income > 0 || report.expense > 0;
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center lg:items-center">
@@ -61,7 +113,7 @@ export function PersonReportSheet({
             <div className="min-w-0">
               <h3 className="font-bold text-[18px] truncate">{person.name}</h3>
               <p className="text-[12px] text-muted capitalize">
-                {tPeople("report")}: {formatPeriodLabel(period, locale)}
+                {tPeople("report")}: {title}
               </p>
             </div>
           </div>
@@ -70,37 +122,13 @@ export function PersonReportSheet({
           </button>
         </div>
 
-        <div className="flex gap-1.5 mb-4 overflow-x-auto scrollbar-none">
-          {PERIODS.map((p) => {
-            const active = period === p;
-            const label =
-              p === "day"
-                ? tHome("periodDay")
-                : p === "week"
-                  ? tHome("periodWeek")
-                  : p === "month"
-                    ? tHome("periodMonth")
-                    : tHome("periodYear");
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPeriod(p)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
-                  active
-                    ? "bg-primary text-white"
-                    : "bg-background text-muted-strong"
-                }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+        <div className="mb-4">
+          <PeriodPills value={period} onChange={setPeriod} />
         </div>
 
         {isLoading ? (
           <div className="py-16 text-center text-muted">{tCommon("loading")}</div>
-        ) : report.count === 0 ? (
+        ) : !hasData ? (
           <div className="py-14 text-center text-muted text-sm">{t("empty")}</div>
         ) : (
           <div className="space-y-5">
@@ -112,26 +140,20 @@ export function PersonReportSheet({
               {formatBalance(report.total, locale)}
             </div>
 
-            <div className="bg-surface rounded-[20px] p-4 space-y-3">
-              <FlowBar
-                label={t("income")}
-                value={report.income}
-                max={flowMax}
-                color="#22C55E"
-                locale={locale}
-              />
-              <FlowBar
-                label={t("expense")}
-                value={report.expense}
-                max={flowMax}
-                color="#EF4444"
-                locale={locale}
-              />
-            </div>
+            <FinanceFlowCard
+              title={title}
+              income={report.income}
+              expense={report.expense}
+              segments={[]}
+              locale={locale}
+              incomeLabel={t("income")}
+              expenseLabel={t("expense")}
+              showBreakdown
+              onSelectIncome={() => goHistory({ type: "income" })}
+              onSelectExpense={() => goHistory({ type: "expense" })}
+            />
 
             <div className="grid grid-cols-2 gap-2.5">
-              <Stat label={t("operations")} value={String(report.count)} />
-              <Stat label={t("days")} value={String(report.byDate.length)} />
               <Stat
                 label={t("avgIncome")}
                 value={formatBalance(report.avgIncome, locale)}
@@ -154,54 +176,51 @@ export function PersonReportSheet({
               />
             </div>
 
-            <section className="space-y-2">
-              <h4 className="font-semibold text-[14px]">{t("byDates")}</h4>
-              <div className="bg-surface rounded-[20px] divide-y divide-line overflow-hidden">
-                {report.byDate.map((d) => (
-                  <div key={d.date} className="px-3.5 py-3 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
+            {report.byDate.length > 0 && (
+              <section className="space-y-2">
+                <h4 className="font-semibold text-[14px]">{t("byDates")}</h4>
+                <div className="bg-surface rounded-[20px] divide-y divide-line overflow-hidden">
+                  {report.byDate.map((d) => (
+                    <div key={d.date} className="px-3.5 py-3 space-y-2">
+                      <div className="flex items-center justify-between gap-3">
                         <div className="font-semibold text-[13px] capitalize">
                           {formatDayLabel(d.date, locale)}
                         </div>
-                        <div className="text-[11px] text-muted">
-                          {d.count} {t("operations").toLowerCase()}
+                        <div
+                          className={`font-bold text-[13px] tabular-nums ${
+                            d.total >= 0 ? "text-[#16A34A]" : "text-[#EF4444]"
+                          }`}
+                        >
+                          {formatBalance(d.total, locale)}
                         </div>
                       </div>
-                      <div
-                        className={`font-bold text-[13px] tabular-nums ${
-                          d.total >= 0 ? "text-[#16A34A]" : "text-[#EF4444]"
-                        }`}
-                      >
-                        {formatBalance(d.total, locale)}
+                      <div className="flex gap-1 h-1.5 rounded-full overflow-hidden bg-card">
+                        {d.income > 0 && (
+                          <div
+                            className="h-full bg-[#22C55E]"
+                            style={{ width: `${(d.income / dateMax) * 100}%` }}
+                          />
+                        )}
+                        {d.expense > 0 && (
+                          <div
+                            className="h-full bg-[#EF4444]"
+                            style={{ width: `${(d.expense / dateMax) * 100}%` }}
+                          />
+                        )}
+                      </div>
+                      <div className="flex justify-between text-[11px] font-medium">
+                        <span className="text-[#16A34A]">
+                          +{formatBalance(d.income, locale)}
+                        </span>
+                        <span className="text-[#EF4444]">
+                          −{formatBalance(d.expense, locale)}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex gap-1 h-1.5 rounded-full overflow-hidden bg-surface">
-                      {d.income > 0 && (
-                        <div
-                          className="h-full bg-[#22C55E]"
-                          style={{ width: `${(d.income / dateMax) * 100}%` }}
-                        />
-                      )}
-                      {d.expense > 0 && (
-                        <div
-                          className="h-full bg-[#EF4444]"
-                          style={{ width: `${(d.expense / dateMax) * 100}%` }}
-                        />
-                      )}
-                    </div>
-                    <div className="flex justify-between text-[11px] font-medium">
-                      <span className="text-[#16A34A]">
-                        +{formatBalance(d.income, locale)}
-                      </span>
-                      <span className="text-[#EF4444]">
-                        −{formatBalance(d.expense, locale)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <section className="space-y-2">
               <h4 className="font-semibold text-[14px]">{t("topIncome")}</h4>
@@ -243,18 +262,16 @@ function buildPersonReport(items: TxItem[]) {
 
   const byDateMap = new Map<
     string,
-    { date: string; income: number; expense: number; count: number }
+    { date: string; income: number; expense: number }
   >();
   for (const tx of items) {
     const cur = byDateMap.get(tx.date) || {
       date: tx.date,
       income: 0,
       expense: 0,
-      count: 0,
     };
     cur.income += (tx.income || 0) * (tx.exchangeRate || 1);
     cur.expense += (tx.expense || 0) * (tx.exchangeRate || 1);
-    cur.count += 1;
     byDateMap.set(tx.date, cur);
   }
 
@@ -297,9 +314,6 @@ function buildPersonReport(items: TxItem[]) {
     income,
     expense,
     total: income - expense,
-    count: items.length,
-    incomeCount,
-    expenseCount,
     maxIncome,
     maxExpense,
     avgIncome: incomeCount > 0 ? income / incomeCount : 0,
@@ -308,38 +322,6 @@ function buildPersonReport(items: TxItem[]) {
     topIncome,
     topExpense,
   };
-}
-
-function FlowBar({
-  label,
-  value,
-  max,
-  color,
-  locale,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  color: string;
-  locale: string;
-}) {
-  return (
-    <div>
-      <div className="flex items-center justify-between text-[13px] mb-1.5">
-        <span className="text-muted-strong font-medium">{label}</span>
-        <span className="font-bold tabular-nums">{formatBalance(value, locale)}</span>
-      </div>
-      <div className="h-2 rounded-full bg-surface overflow-hidden">
-        <div
-          className="h-full rounded-full transition-all"
-          style={{
-            width: `${Math.max((value / max) * 100, value > 0 ? 4 : 0)}%`,
-            background: color,
-          }}
-        />
-      </div>
-    </div>
-  );
 }
 
 function Stat({

@@ -2,7 +2,7 @@
 
 import { Check, ChevronLeft, Eye, EyeOff, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link, useRouter } from "@/i18n/routing";
 import { PeriodPills } from "@/components/mobile/PeriodPills";
@@ -24,7 +24,6 @@ import { formatBalance } from "@/lib/format";
 import { defaultPeriodFilter, type PeriodFilter } from "@/lib/period";
 import type { TxItem } from "@/lib/types";
 import { buildRepeatQuery } from "@/lib/repeatTransaction";
-import { cn } from "@/lib/utils";
 
 function initialFilter(search: URLSearchParams): PeriodFilter {
   const from = search.get("from");
@@ -51,8 +50,6 @@ export function BalancesPage() {
   const { currency: primary, setCurrency, convertFromKgs } = useDisplayCurrency();
   const [addOpen, setAddOpen] = useState(false);
   const [selected, setSelected] = useState<TxItem | null>(null);
-  const [openCurrency, setOpenCurrency] = useState<string | null>(null);
-  const [pulsePrimary, setPulsePrimary] = useState(false);
 
   const { data, isLoading } = useTransactions({
     from: period.from,
@@ -72,32 +69,18 @@ export function BalancesPage() {
     [items, walletCodes]
   );
 
-  const activeCode = openCurrency || primary || currencies[0]?.currency || null;
   const primaryInfo = getCurrencyInfo(primary, locale);
   const primaryName = primaryInfo?.name || primary;
 
-  const filtered = useMemo(() => {
-    if (!activeCode) return [];
+  const recentPrimary = useMemo(() => {
     return items.filter(
-      (tx) => (tx.currency || "KGS").toUpperCase() === activeCode
+      (tx) => (tx.currency || "KGS").toUpperCase() === primary
     );
-  }, [items, activeCode]);
-
-  useEffect(() => {
-    if (!pulsePrimary) return;
-    const id = window.setTimeout(() => setPulsePrimary(false), 1600);
-    return () => window.clearTimeout(id);
-  }, [pulsePrimary]);
+  }, [items, primary]);
 
   function selectCurrency(code: string) {
-    const upper = code.toUpperCase();
-    setOpenCurrency(upper);
-    if (upper === primary) {
-      setPulsePrimary(true);
-      return;
-    }
-    setPulsePrimary(false);
-    setCurrency(upper);
+    setCurrency(code.toUpperCase());
+    router.push("/");
   }
 
   if ((isLoading && !data) || (walletsLoading && !walletsData)) {
@@ -163,9 +146,7 @@ export function BalancesPage() {
               balance={c}
               hidden={hidden}
               locale={locale}
-              selected={activeCode === c.currency}
               isPrimary={primary === c.currency}
-              pulse={pulsePrimary && primary === c.currency}
               onSelect={() => selectCurrency(c.currency)}
               primaryLabel={t("primary")}
               incomeLabel={tHome("income")}
@@ -186,10 +167,10 @@ export function BalancesPage() {
         </button>
       </section>
 
-      {activeCode && filtered.length > 0 && (
+      {recentPrimary.length > 0 && (
         <div className="lg:hidden">
           <TransactionList
-            items={filtered.slice(0, 6)}
+            items={recentPrimary.slice(0, 6)}
             title={t("currencyOps")}
             onSelect={setSelected}
           />
@@ -200,7 +181,7 @@ export function BalancesPage() {
         open={addOpen}
         existing={walletCodes}
         onClose={() => setAddOpen(false)}
-        onAdded={(currency) => setOpenCurrency(currency)}
+        onAdded={(currency) => selectCurrency(currency)}
       />
 
       {selected && (
@@ -223,9 +204,7 @@ function CurrencyRow({
   balance,
   hidden,
   locale,
-  selected,
   isPrimary,
-  pulse,
   onSelect,
   primaryLabel,
   incomeLabel,
@@ -236,9 +215,7 @@ function CurrencyRow({
   balance: CurrencyBalance;
   hidden: boolean;
   locale: string;
-  selected: boolean;
   isPrimary: boolean;
-  pulse: boolean;
   onSelect: () => void;
   primaryLabel: string;
   incomeLabel: string;
@@ -254,10 +231,7 @@ function CurrencyRow({
     <button
       type="button"
       onClick={onSelect}
-      className={cn(
-        "w-full text-left bg-card rounded-[24px] px-4 py-4 shadow-card transition-[box-shadow,transform] duration-300",
-        selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""
-      )}
+      className="w-full text-left bg-card rounded-[24px] px-4 py-4 shadow-card active:scale-[0.99] transition-transform"
     >
       <div className="flex items-start gap-3.5">
         <CurrencyFlag code={balance.currency} size={56} />
@@ -271,16 +245,7 @@ function CurrencyRow({
         </div>
 
         {isPrimary && (
-          <span
-            className={cn(
-              "shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold",
-              "bg-success-soft text-success-strong",
-              "transition-[box-shadow,transform,background-color] duration-300 ease-out",
-              "animate-primary-badge",
-              pulse &&
-                "scale-[1.04] shadow-[0_10px_22px_rgba(22,163,74,0.45)] ring-2 ring-[#86EFAC]/70"
-            )}
-          >
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[12px] font-semibold bg-success-soft text-success-strong animate-primary-badge">
             <Check className="w-3.5 h-3.5" strokeWidth={2.8} />
             {primaryLabel}
           </span>

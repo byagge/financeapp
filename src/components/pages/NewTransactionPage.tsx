@@ -22,6 +22,7 @@ import { Link, useRouter } from "@/i18n/routing";
 import { Avatar } from "@/components/shared/Avatar";
 import { CurrencyFlag } from "@/components/shared/CurrencyFlag";
 import { CurrencyPicker } from "@/components/shared/CurrencyPicker";
+import { DatePickerField } from "@/components/shared/DatePickerField";
 import {
   usePeople,
   useTransactions,
@@ -89,7 +90,6 @@ export function NewTransactionPage({
   const router = useRouter();
   const qc = useQueryClient();
   const search = useSearchParams();
-  const dateInputRef = useRef<HTMLInputElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const isEdit = Boolean(editId);
 
@@ -236,17 +236,6 @@ export function NewTransactionPage({
       return date;
     }
   }, [date, locale]);
-
-  function openDatePicker() {
-    const el = dateInputRef.current;
-    if (!el) return;
-    try {
-      el.showPicker?.();
-    } catch {
-      el.focus();
-      el.click();
-    }
-  }
 
   function applyNoteSuggestion(text: string) {
     setNote(text.slice(0, NOTE_MAX));
@@ -452,28 +441,20 @@ export function NewTransactionPage({
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={openDatePicker}
-        className="relative w-full px-2 py-1.5 flex items-center gap-2 text-left rounded-xl active:bg-surface/70"
+      <DatePickerField
+        value={date}
+        onChange={setDate}
+        aria-label={t("date")}
+        className="w-full px-2 py-1.5 rounded-xl"
       >
-        <CalendarDays className="w-4 h-4 text-muted shrink-0" />
-        <span className="flex-1 min-w-0 text-[13px] text-muted-strong capitalize truncate">
-          {dateLabel}
-        </span>
-        <ChevronRight className="w-4 h-4 text-muted/70 shrink-0" />
-        <input
-          ref={dateInputRef}
-          type="date"
-          value={date}
-          onChange={(e) => {
-            if (e.target.value) setDate(e.target.value);
-          }}
-          className="sr-only"
-          tabIndex={-1}
-          aria-hidden
-        />
-      </button>
+        <div className="flex items-center gap-2">
+          <CalendarDays className="w-4 h-4 text-muted shrink-0" />
+          <span className="flex-1 min-w-0 text-[13px] text-muted-strong capitalize truncate">
+            {dateLabel}
+          </span>
+          <ChevronRight className="w-4 h-4 text-muted/70 shrink-0" />
+        </div>
+      </DatePickerField>
 
       <div
         className="bg-card rounded-[22px] px-4 py-5 shadow-card text-center cursor-text"
