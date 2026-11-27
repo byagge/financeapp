@@ -54,6 +54,7 @@ export function TransactionSheet({
   const purposeLines = [tx.name, tx.note].filter(
     (v, i, arr) => Boolean(v) && arr.indexOf(v) === i
   );
+  const purpose = purposeLines.join("\n");
 
   const [collapse, setCollapse] = useState(0);
   const [sharing, setSharing] = useState(false);
