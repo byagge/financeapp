@@ -16,6 +16,7 @@ import {
   type ReactNode,
   type UIEvent,
 } from "react";
+import { currencySymbol } from "@/lib/currency";
 import {
   formatBalance,
   formatMoney,
