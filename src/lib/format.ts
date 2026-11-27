@@ -75,18 +75,32 @@ export function formatRate(rate: number, currency: string = BASE_CURRENCY) {
   return `1 ${currencySymbol(currency)} = ${formatRateValue(rate)} ${currencySymbol(BASE_CURRENCY)}`;
 }
 
+/** Parse `Курс 87.90` / `курс: 87,5` from note/name for share display. */
+export function parseRateFromComment(
+  ...parts: (string | null | undefined)[]
+): number | null {
+  const text = parts.filter(Boolean).join("\n");
+  if (!text) return null;
+  const m = text.match(/курс\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
+  if (!m) return null;
+  const value = Number(m[1].replace(",", "."));
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
+
 export function formatTxDate(
   isoDate: string,
   createdAt: string,
   locale = "ru"
 ) {
   try {
-    const date = parseISO(
-      createdAt.includes("T") ? createdAt : `${isoDate}T12:00:00`
-    );
-    return format(date, "d MMM - HH:mm", {
-      locale: dateFnsLocale(locale),
-    });
+    // Calendar day from the operation date; clock time from when it was saved.
+    const day = parseISO(`${isoDate}T12:00:00`);
+    const datePart = format(day, "d MMM", { locale: dateFnsLocale(locale) });
+    if (createdAt.includes("T")) {
+      const timePart = format(parseISO(createdAt), "HH:mm");
+      return `${datePart} - ${timePart}`;
+    }
+    return datePart;
   } catch {
     return isoDate;
   }

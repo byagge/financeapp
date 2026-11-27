@@ -1,11 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { ActionSheet } from "@/components/shared/ActionSheet";
 import { Avatar } from "@/components/shared/Avatar";
 import { PersonReportSheet } from "@/components/shared/PersonReportSheet";
+import { Pressable } from "@/components/shared/Pressable";
 import { usePeople } from "@/hooks/useFinance";
 import { formatBalance } from "@/lib/format";
 import { fetchJson, type PersonItem } from "@/lib/types";
@@ -13,12 +15,14 @@ import { fetchJson, type PersonItem } from "@/lib/types";
 export function PeoplePage() {
   const t = useTranslations("people");
   const tCommon = useTranslations("common");
+  const tMenu = useTranslations("menu");
   const locale = useLocale();
   const qc = useQueryClient();
   const { data, isLoading } = usePeople();
   const [name, setName] = useState("");
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<PersonItem | null>(null);
+  const [menuPerson, setMenuPerson] = useState<PersonItem | null>(null);
 
   const create = useMutation({
     mutationFn: () =>
@@ -36,7 +40,11 @@ export function PeoplePage() {
   const remove = useMutation({
     mutationFn: (id: string) =>
       fetchJson(`/api/people/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["people"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["people"] });
+      qc.invalidateQueries({ queryKey: ["transactions"] });
+      qc.invalidateQueries({ queryKey: ["analytics"] });
+    },
   });
 
   const items = data?.items || [];
@@ -98,43 +106,55 @@ export function PeoplePage() {
           {t("empty")}
         </div>
       ) : (
-        <div className="bg-card rounded-[24px] divide-y divide-line overflow-hidden shadow-card">
+        <div className="bg-card rounded-[24px] overflow-hidden shadow-card">
           {items.map((p) => (
-            <div key={p.id} className="flex items-center gap-2 px-2 py-1.5">
-              <button
-                type="button"
-                onClick={() => setSelected(p)}
-                className="flex flex-1 min-w-0 items-center gap-3 px-2 py-2 rounded-xl text-left hover:bg-surface transition-colors"
-              >
-                <Avatar name={p.name} color={p.avatarColor} size={48} />
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate">{p.name}</div>
-                  <div className="text-xs text-muted">
-                    {t("income")}: {formatBalance(p.income, locale)} · {t("expense")}:{" "}
-                    {formatBalance(p.expense, locale)}
-                  </div>
+            <Pressable
+              key={p.id}
+              onPress={() => setSelected(p)}
+              onLongPress={() => setMenuPerson(p)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left active:bg-surface min-h-[72px]"
+            >
+              <Avatar name={p.name} color={p.avatarColor} size={48} />
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold truncate">{p.name}</div>
+                <div className="text-xs text-muted">
+                  {t("income")}: {formatBalance(p.income, locale)} · {t("expense")}:{" "}
+                  {formatBalance(p.expense, locale)}
                 </div>
-                <div
-                  className={`font-semibold tabular-nums shrink-0 ${
-                    p.total >= 0 ? "text-[#16A34A]" : "text-[#EF4444]"
-                  }`}
-                >
-                  {formatBalance(p.total, locale)}
-                </div>
-              </button>
-              <button
-                type="button"
-                className="p-2 rounded-xl hover:bg-danger-soft text-[#EF4444] shrink-0"
-                onClick={() => {
-                  if (confirm(tCommon("confirmDelete"))) remove.mutate(p.id);
-                }}
+              </div>
+              <div
+                className={`font-semibold tabular-nums shrink-0 ${
+                  p.total >= 0 ? "text-[#16A34A]" : "text-[#EF4444]"
+                }`}
               >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
+                {formatBalance(p.total, locale)}
+              </div>
+            </Pressable>
           ))}
         </div>
       )}
+
+      <ActionSheet
+        open={Boolean(menuPerson)}
+        title={menuPerson?.name || tMenu("personTitle")}
+        cancelLabel={tMenu("cancel")}
+        items={[
+          { id: "report", label: tMenu("report") },
+          { id: "delete", label: tMenu("delete"), danger: true },
+        ]}
+        onClose={() => setMenuPerson(null)}
+        onSelect={(id) => {
+          if (!menuPerson) return;
+          if (id === "report") {
+            setSelected(menuPerson);
+            return;
+          }
+          if (id === "delete") {
+            if (!confirm(tCommon("confirmDelete"))) return;
+            remove.mutate(menuPerson.id);
+          }
+        }}
+      />
 
       {selected && (
         <PersonReportSheet person={selected} onClose={() => setSelected(null)} />

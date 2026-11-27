@@ -316,6 +316,11 @@
     "confirmDelete": "Bu yozuvni oʻchirasizmi?",
     "close": "Yopish"
   },
+  "offline": {
+    "bannerOffline": "Offline — maʼlumotlar qurilmada saqlanadi",
+    "bannerPending": "Yuborish kutilmoqda: {count}",
+    "sync": "Sinxron"
+  },
   "install": {
     "title": "Ilovani o‘rnatish",
     "hint": "Bosh ekrandan tez ochish",
@@ -340,5 +345,15 @@
       "EUR": "Evro",
       "RUB": "Rubl"
     }
+  },
+  "menu": {
+    "open": "Ochish",
+    "edit": "Tahrirlash",
+    "repeat": "Takrorlash",
+    "delete": "Oʻchirish",
+    "report": "Hisobot",
+    "cancel": "Bekor",
+    "txTitle": "Operatsiya",
+    "personTitle": "Shaxs"
   }
 }

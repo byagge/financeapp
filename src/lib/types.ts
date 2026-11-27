@@ -50,17 +50,42 @@ export function buildTxQuery(params: Record<string, string | undefined | null>) 
   return `/api/transactions${qs ? `?${qs}` : ""}`;
 }
 
-export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Request failed");
+function inferOfflineEntity(url: string): {
+  entity?: "transaction" | "person" | "currency" | "category";
+  entityId?: string;
+} {
+  const path = url.split("?")[0];
+  if (path.startsWith("/api/transactions/")) {
+    return { entity: "transaction", entityId: path.split("/").pop() };
   }
-  return res.json();
+  if (path === "/api/transactions") return { entity: "transaction" };
+  if (path.startsWith("/api/people/")) {
+    return { entity: "person", entityId: path.split("/").pop() };
+  }
+  if (path === "/api/people") return { entity: "person" };
+  if (path.startsWith("/api/categories/")) {
+    return { entity: "category", entityId: path.split("/").pop() };
+  }
+  if (path === "/api/categories") return { entity: "category" };
+  if (path === "/api/currencies") {
+    const currency = new URL(url, "http://local").searchParams.get("currency");
+    return { entity: "currency", entityId: currency || undefined };
+  }
+  return {};
+}
+
+export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const { offlineGet, offlineMutate } = await import("@/lib/offline/api");
+  const method = (init?.method || "GET").toUpperCase();
+  if (method === "GET" || !init?.method) {
+    return offlineGet<T>(url);
+  }
+  const onlineOnly =
+    url.startsWith("/api/admin") ||
+    url.startsWith("/api/presence") ||
+    url.startsWith("/api/profile");
+  return offlineMutate<T>(url, init, {
+    onlineOnly,
+    ...inferOfflineEntity(url),
+  });
 }

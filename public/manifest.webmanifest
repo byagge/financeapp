@@ -3,7 +3,7 @@
   "short_name": "Финансы",
   "description": "Финансовый учёт — приход, расход",
   "id": "/",
-  "start_url": "/ru?source=pwa",
+  "start_url": "/ru",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "fullscreen", "minimal-ui", "browser"],

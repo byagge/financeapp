@@ -12,6 +12,54 @@ const manrope = Manrope({
   display: "swap",
 });
 
+/** Runs before React — drops broken SW/caches after server migrate/redeploy. */
+const swBootstrapScript = `
+(function(){
+  try {
+    var BUILD = ${JSON.stringify(
+      process.env.NEXT_PUBLIC_APP_BUILD || "dev"
+    )};
+    var KEY = "finance-app-build";
+    var MIGRATE = "finance-sw-migrate-2026-08";
+    var prev = localStorage.getItem(KEY);
+    var needNuke =
+      (prev && prev !== BUILD) ||
+      !localStorage.getItem(MIGRATE);
+
+    function finish(ok) {
+      try {
+        localStorage.setItem(KEY, BUILD);
+        localStorage.setItem(MIGRATE, "1");
+      } catch (e) {}
+      if (ok) location.reload();
+    }
+
+    // Offline cold start: never unregister SW — that would brick the app
+    // until the network comes back.
+    if (needNuke && "serviceWorker" in navigator) {
+      if (typeof navigator.onLine === "boolean" && !navigator.onLine) {
+        return;
+      }
+      navigator.serviceWorker.getRegistrations().then(function(regs){
+        return Promise.all(regs.map(function(r){ return r.unregister(); }));
+      }).then(function(){
+        if (!window.caches) return;
+        return caches.keys().then(function(keys){
+          return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+        });
+      }).then(function(){
+        finish(true);
+      }).catch(function(){
+        finish(false);
+      });
+      return;
+    }
+    localStorage.setItem(KEY, BUILD);
+    localStorage.setItem(MIGRATE, "1");
+  } catch (e) {}
+})();
+`;
+
 export const metadata: Metadata = {
   title: "Финансы",
   description: "Финансовый учёт — приход, расход, итоги",
@@ -99,6 +147,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="format-detection" content="telephone=no" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: swBootstrapScript }} />
       </head>
       <body className={`${manrope.variable} antialiased bg-background text-foreground`}>
         <ThemeProvider>{children}</ThemeProvider>

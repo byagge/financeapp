@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/api";
 import { nowISO, randomAvatarColor } from "@/lib/utils";
 
 const schema = z.object({
+  id: z.string().min(8).max(40).optional(),
   name: z.string().min(1).max(100),
   avatarColor: z.string().optional(),
 });
@@ -59,12 +60,25 @@ export async function POST(req: Request) {
   }
 
   const row = {
-    id: nanoid(),
+    id: parsed.data.id || nanoid(),
     userId: authResult.userId,
     name: parsed.data.name.trim(),
     avatarColor: parsed.data.avatarColor || randomAvatarColor(),
     createdAt: nowISO(),
   };
+
+  const existing = db
+    .select({ id: people.id })
+    .from(people)
+    .where(and(eq(people.id, row.id), eq(people.userId, authResult.userId)))
+    .get();
+  if (existing) {
+    return NextResponse.json(
+      db.select().from(people).where(eq(people.id, row.id)).get(),
+      { status: 200 }
+    );
+  }
+
   db.insert(people).values(row).run();
   return NextResponse.json(row, { status: 201 });
 }

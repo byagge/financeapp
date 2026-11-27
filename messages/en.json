@@ -316,6 +316,11 @@
     "confirmDelete": "Delete this record?",
     "close": "Close"
   },
+  "offline": {
+    "bannerOffline": "Offline — data is saved on this device",
+    "bannerPending": "Waiting to sync: {count}",
+    "sync": "Sync"
+  },
   "install": {
     "title": "Install the app",
     "hint": "Quick access from your home screen",
@@ -340,5 +345,15 @@
       "EUR": "Euro",
       "RUB": "Ruble"
     }
+  },
+  "menu": {
+    "open": "Open",
+    "edit": "Edit",
+    "repeat": "Repeat",
+    "delete": "Delete",
+    "report": "Report",
+    "cancel": "Cancel",
+    "txTitle": "Transaction",
+    "personTitle": "Person"
   }
 }

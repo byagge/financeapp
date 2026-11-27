@@ -15,17 +15,32 @@ type OpenMeteoCurrent = {
   is_day: number;
 };
 
+type OpenMeteoDaily = {
+  time: string[];
+  temperature_2m_max: number[];
+  temperature_2m_min: number[];
+  weather_code: number[];
+};
+
 async function fetchWeather(lat: number, lon: number) {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", String(lat));
   url.searchParams.set("longitude", String(lon));
   url.searchParams.set("current", "temperature_2m,weather_code,is_day");
+  url.searchParams.set(
+    "daily",
+    "weather_code,temperature_2m_max,temperature_2m_min"
+  );
+  url.searchParams.set("forecast_days", "7");
   url.searchParams.set("timezone", "auto");
   const res = await fetch(url.toString(), { next: { revalidate: 600 } });
   if (!res.ok) throw new Error("weather_upstream");
-  const data = (await res.json()) as { current?: OpenMeteoCurrent };
+  const data = (await res.json()) as {
+    current?: OpenMeteoCurrent;
+    daily?: OpenMeteoDaily;
+  };
   if (!data.current) throw new Error("weather_empty");
-  return data.current;
+  return data;
 }
 
 function clientIp(req: NextRequest) {
@@ -95,12 +110,26 @@ export async function GET(req: NextRequest) {
     const weatherLon =
       Number.isFinite(lat) && Number.isFinite(lon) ? lon : city.lon;
 
-    const current = await fetchWeather(weatherLat, weatherLon);
+    const data = await fetchWeather(weatherLat, weatherLon);
+    const current = data.current!;
     const temp = Math.round(current.temperature_2m);
     const code = current.weather_code;
     const isDay = current.is_day === 1;
     const kind = weatherKind(code);
     const icon = openWeatherIcon(code, isDay);
+
+    const forecast =
+      data.daily?.time?.map((date, i) => {
+        const dayCode = data.daily!.weather_code[i] ?? code;
+        return {
+          date,
+          tempMax: Math.round(data.daily!.temperature_2m_max[i] ?? temp),
+          tempMin: Math.round(data.daily!.temperature_2m_min[i] ?? temp),
+          code: dayCode,
+          kind: weatherKind(dayCode),
+          icon: openWeatherIcon(dayCode, true),
+        };
+      }) || [];
 
     return NextResponse.json({
       temp,
@@ -112,6 +141,8 @@ export async function GET(req: NextRequest) {
       names: city.names,
       lat: city.lat,
       lon: city.lon,
+      forecast,
+      fetchedAt: new Date().toISOString(),
     });
   } catch {
     return NextResponse.json({ error: "weather_failed" }, { status: 502 });

@@ -15,6 +15,9 @@ import { Link } from "@/i18n/routing";
 import { useExchangeRates } from "@/hooks/useExchangeRates";
 import { useUserCurrencies } from "@/hooks/useFinance";
 import { markLocked } from "@/lib/appLock";
+import { clearSessionCache } from "@/lib/offline/sessionCache";
+import { clearAllOfflineData } from "@/lib/offline/store";
+import { drainOutbox } from "@/lib/offline/sync";
 import { BASE_CURRENCY } from "@/lib/currency";
 import { formatRateValue } from "@/lib/format";
 
@@ -53,8 +56,31 @@ export function MorePage() {
     }));
   }, [ratesData?.rates, walletsData?.items]);
 
-  function logout() {
+  async function logout() {
     if (session?.user?.id) markLocked(session.user.id);
+    try {
+      if (navigator.onLine) await drainOutbox();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await clearAllOfflineData();
+    } catch {
+      /* ignore */
+    }
+    clearSessionCache();
+    try {
+      if ("caches" in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter((k) => k.includes("auth-session"))
+            .map((k) => caches.delete(k))
+        );
+      }
+    } catch {
+      /* ignore */
+    }
     signOut({ callbackUrl: `/${locale}/login` });
   }
 

@@ -72,10 +72,7 @@ export async function POST(req: Request) {
     .get();
 
   if (existing) {
-    return NextResponse.json(
-      { error: "Currency already added", item: existing },
-      { status: 409 }
-    );
+    return NextResponse.json(existing, { status: 200 });
   }
 
   const row = ensureUserCurrency(authResult.userId, currency);

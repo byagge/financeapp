@@ -11,6 +11,7 @@ import { ensureUserCurrency } from "@/lib/userCurrencies";
 import { nowISO, todayISO } from "@/lib/utils";
 
 const createSchema = z.object({
+  id: z.string().min(8).max(40).optional(),
   name: z.string().min(1).max(200),
   income: z.number().min(0).default(0),
   expense: z.number().min(0).default(0),
@@ -145,7 +146,20 @@ export async function POST(req: Request) {
     }
   }
 
-  const id = nanoid();
+  const id = data.id || nanoid();
+  const existing = db
+    .select({ id: transactions.id })
+    .from(transactions)
+    .where(and(eq(transactions.id, id), eq(transactions.userId, authResult.userId)))
+    .get();
+  if (existing) {
+    // Idempotent replay from offline outbox
+    return NextResponse.json(
+      db.select().from(transactions).where(eq(transactions.id, id)).get(),
+      { status: 200 }
+    );
+  }
+
   const createdAt = nowISO();
   const row = {
     id,

@@ -1,9 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/routing";
+import { useState } from "react";
+import { Link, useRouter } from "@/i18n/routing";
+import { ActionSheet } from "@/components/shared/ActionSheet";
 import { Avatar } from "@/components/shared/Avatar";
+import { Pressable } from "@/components/shared/Pressable";
 import { formatMoney, formatTxDate } from "@/lib/format";
+import { buildRepeatQuery } from "@/lib/repeatTransaction";
 import type { TxItem } from "@/lib/types";
 
 export function TransactionList({
@@ -11,15 +15,21 @@ export function TransactionList({
   showHeader = true,
   title,
   onSelect,
+  onDelete,
 }: {
   items: TxItem[];
   showHeader?: boolean;
   title?: string;
   onSelect?: (tx: TxItem) => void;
+  onDelete?: (tx: TxItem) => void;
 }) {
   const t = useTranslations("home");
   const tTx = useTranslations("transaction");
+  const tMenu = useTranslations("menu");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
+  const router = useRouter();
+  const [menuTx, setMenuTx] = useState<TxItem | null>(null);
 
   return (
     <section>
@@ -73,31 +83,55 @@ export function TransactionList({
               </>
             );
 
-            if (onSelect) {
-              return (
-                <button
-                  key={tx.id}
-                  type="button"
-                  onClick={() => onSelect(tx)}
-                  className="w-full flex items-center gap-3.5 px-3 py-4 text-left active:bg-surface rounded-2xl min-h-[72px]"
-                >
-                  {content}
-                </button>
-              );
-            }
-
             return (
-              <Link
+              <Pressable
                 key={tx.id}
-                href={`/transactions/${tx.id}`}
-                className="flex items-center gap-3.5 px-3 py-4 active:bg-surface rounded-2xl min-h-[72px]"
+                onPress={() => {
+                  if (onSelect) onSelect(tx);
+                  else router.push(`/transactions/${tx.id}`);
+                }}
+                onLongPress={() => setMenuTx(tx)}
+                className="w-full flex items-center gap-3.5 px-3 py-4 text-left active:bg-surface rounded-2xl min-h-[72px]"
               >
                 {content}
-              </Link>
+              </Pressable>
             );
           })}
         </div>
       )}
+
+      <ActionSheet
+        open={Boolean(menuTx)}
+        title={menuTx?.name || tMenu("txTitle")}
+        cancelLabel={tMenu("cancel")}
+        items={[
+          { id: "open", label: tMenu("open") },
+          { id: "edit", label: tMenu("edit") },
+          { id: "repeat", label: tMenu("repeat") },
+          { id: "delete", label: tMenu("delete"), danger: true },
+        ]}
+        onClose={() => setMenuTx(null)}
+        onSelect={(id) => {
+          if (!menuTx) return;
+          if (id === "open") {
+            if (onSelect) onSelect(menuTx);
+            else router.push(`/transactions/${menuTx.id}`);
+            return;
+          }
+          if (id === "edit") {
+            router.push(`/transactions/${menuTx.id}`);
+            return;
+          }
+          if (id === "repeat") {
+            router.push(`/transactions/new?${buildRepeatQuery(menuTx)}`);
+            return;
+          }
+          if (id === "delete") {
+            if (!confirm(tCommon("confirmDelete"))) return;
+            onDelete?.(menuTx);
+          }
+        }}
+      />
     </section>
   );
 }

@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { fetchJson, type RatesResponse } from "@/lib/types";
+import { offlineGet } from "@/lib/offline/api";
+import type { RatesResponse } from "@/lib/types";
 import { fromKgs } from "@/lib/currency";
 import { roundRate } from "@/lib/format";
 
 export function useExchangeRates() {
   return useQuery({
     queryKey: ["exchange-rates"],
-    queryFn: () => fetchJson<RatesResponse>("/api/exchange-rates"),
+    queryFn: () => offlineGet<RatesResponse>("/api/exchange-rates"),
     staleTime: 30 * 60 * 1000,
     refetchOnWindowFocus: false,
+    networkMode: "offlineFirst",
   });
 }
 

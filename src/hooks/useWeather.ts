@@ -2,12 +2,22 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { offlineGet } from "@/lib/offline/api";
 import {
   DEFAULT_WEATHER_CITY,
   WEATHER_CITY_KEY,
   normalizeWeatherCityId,
   type WeatherCityId,
 } from "@/lib/weatherCities";
+
+export type WeatherDay = {
+  date: string;
+  tempMax: number;
+  tempMin: number;
+  code: number;
+  kind: string;
+  icon: string;
+};
 
 export type WeatherPayload = {
   temp: number;
@@ -17,6 +27,8 @@ export type WeatherPayload = {
   icon: string;
   cityId: string;
   names: Record<string, string>;
+  forecast?: WeatherDay[];
+  fetchedAt?: string;
 };
 
 const CITY_EVENT = "finance:weather-city";
@@ -72,12 +84,10 @@ export function useWeather(
     enabled,
     staleTime: 10 * 60 * 1000,
     refetchOnWindowFocus: false,
-    queryFn: async (): Promise<WeatherPayload> => {
-      const res = await fetch(
+    networkMode: "offlineFirst",
+    queryFn: () =>
+      offlineGet<WeatherPayload>(
         `/api/weather?city=${encodeURIComponent(cityId)}`
-      );
-      if (!res.ok) throw new Error("weather");
-      return res.json();
-    },
+      ),
   });
 }

@@ -16,8 +16,12 @@ import {
   type ReactNode,
   type UIEvent,
 } from "react";
-import { currencySymbol } from "@/lib/currency";
-import { formatBalance, formatMoney, formatRate } from "@/lib/format";
+import {
+  formatBalance,
+  formatMoney,
+  formatRate,
+  parseRateFromComment,
+} from "@/lib/format";
 import { shareTransactionBanner } from "@/lib/shareTransactionBanner";
 import type { TxItem } from "@/lib/types";
 
@@ -46,14 +50,9 @@ export function TransactionSheet({
 
   const dateTime = formatDateTime(tx.date, tx.createdAt);
   const receiptId = formatReceiptId(tx.id);
-  const purpose = [
-    tx.name,
-    tx.note,
-    tx.personName,
-    `${t("amount")} ${formatBalance(Math.abs(amount), locale, currency)}`,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const purposeLines = [tx.name, tx.note].filter(
+    (v, i, arr) => Boolean(v) && arr.indexOf(v) === i
+  );
 
   const [collapse, setCollapse] = useState(0);
   const [sharing, setSharing] = useState(false);
@@ -67,35 +66,38 @@ export function TransactionSheet({
     if (sharing) return;
     setSharing(true);
     try {
-      const text = [
-        amountLabel,
-        typeLabel,
-        `${t("dateTime")}: ${dateTime}`,
-        `${t("receiptId")}: ${receiptId}`,
-        `${t("paidFrom")}: ${currency} · ${currencySymbol(currency)}`,
-        `${t("recipient")}: ${tx.personName || t("none")}`,
-        `${t("total")}: ${formatBalance(Math.abs(amount), locale, currency)}`,
-        purpose ? `${t("purpose")}:\n${purpose}` : "",
-        currency !== "KGS"
-          ? `${tCurr("rate")}: ${formatRate(tx.exchangeRate || 1, currency)}`
-          : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-
+      const commentRate = parseRateFromComment(tx.note, tx.name);
+      const shareRate =
+        currency === "KGS"
+          ? null
+          : (commentRate ?? tx.exchangeRate ?? 1);
       const rateLabel =
-        currency !== "KGS"
-          ? formatRate(tx.exchangeRate || 1, currency)
-          : null;
+        shareRate != null ? formatRate(shareRate, currency) : null;
+
+      // WhatsApp-style *bold* for a clear, scannable receipt.
+      const lines = [
+        `*${amountLabel}*`,
+        "",
+        dateTime,
+        "",
+        `*${t("recipient")}:* ${tx.personName || t("none")}`,
+        `*${t("total")}:* ${formatBalance(Math.abs(amount), locale, currency)}`,
+      ];
+      if (purposeLines.length) {
+        lines.push("", `*${t("purpose")}:*`, ...purposeLines);
+      }
+      if (rateLabel) {
+        lines.push("", `*${tCurr("rate")}:* ${rateLabel}`);
+      }
 
       await shareTransactionBanner({
         amount: amountLabel,
-        typeLabel,
+        typeLabel: "",
         dateLabel: dateTime,
         rateLabel,
         dateMetaLabel: t("date"),
         rateMetaLabel: tCurr("rateShort"),
-        text,
+        text: lines.join("\n"),
         title: t("details"),
         fileName: `receipt-${receiptId}.png`,
       });
@@ -330,10 +332,14 @@ function Row({
 
 function formatDateTime(isoDate: string, createdAt: string) {
   try {
-    const date = parseISO(
-      createdAt.includes("T") ? createdAt : `${isoDate}T12:00:00`
-    );
-    return format(date, "dd.MM.yyyy, HH:mm");
+    // Always show the operation date (tx.date), not createdAt's calendar day.
+    const day = parseISO(`${isoDate}T12:00:00`);
+    const datePart = format(day, "dd.MM.yyyy");
+    if (createdAt.includes("T")) {
+      const timePart = format(parseISO(createdAt), "HH:mm");
+      return `${datePart}, ${timePart}`;
+    }
+    return datePart;
   } catch {
     return isoDate;
   }

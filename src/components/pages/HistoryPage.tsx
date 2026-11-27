@@ -12,6 +12,7 @@ import { format, isToday, isYesterday, parseISO } from "date-fns";
 import { dateFnsLocale } from "@/lib/locale";
 import { useRouter } from "@/i18n/routing";
 import { useSearchParams } from "next/navigation";
+import { ActionSheet } from "@/components/shared/ActionSheet";
 import { Avatar } from "@/components/shared/Avatar";
 import { CurrencyFlag } from "@/components/shared/CurrencyFlag";
 import { DatePickerField } from "@/components/shared/DatePickerField";
@@ -19,6 +20,7 @@ import {
   FinanceFlowCard,
   buildExpenseSegments,
 } from "@/components/shared/FinanceFlowCard";
+import { Pressable } from "@/components/shared/Pressable";
 import { TransactionSheet } from "@/components/shared/TransactionSheet";
 import { useAnalytics, usePeople, useTransactions } from "@/hooks/useFinance";
 import { formatMoney } from "@/lib/format";
@@ -94,6 +96,7 @@ export function HistoryPage() {
   const tHome = useTranslations("home");
   const tCommon = useTranslations("common");
   const tAnalytics = useTranslations("analytics");
+  const tMenu = useTranslations("menu");
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -101,6 +104,7 @@ export function HistoryPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const scrollingToRef = useRef<string | null>(null);
+  const [menuTx, setMenuTx] = useState<TxItem | null>(null);
 
   const urlType = parseFilterType(searchParams.get("type"));
   const urlPersonId = searchParams.get("personId") || "";
@@ -470,10 +474,10 @@ export function HistoryPage() {
                     const amount = tx.income > 0 ? tx.income : -tx.expense;
                     const currency = tx.currency || "KGS";
                     return (
-                      <button
+                      <Pressable
                         key={tx.id}
-                        type="button"
-                        onClick={() => setSelected(tx)}
+                        onPress={() => setSelected(tx)}
+                        onLongPress={() => setMenuTx(tx)}
                         className="w-full flex items-center gap-3 px-3 py-3.5 text-left active:bg-surface rounded-2xl min-h-[72px]"
                       >
                         <Avatar
@@ -506,7 +510,7 @@ export function HistoryPage() {
                           </div>
                           <CurrencyFlag code={currency} size={28} />
                         </div>
-                      </button>
+                      </Pressable>
                     );
                   })}
                 </div>
@@ -515,6 +519,38 @@ export function HistoryPage() {
           })
         )}
       </div>
+
+      <ActionSheet
+        open={Boolean(menuTx)}
+        title={menuTx?.name || tMenu("txTitle")}
+        cancelLabel={tMenu("cancel")}
+        items={[
+          { id: "open", label: tMenu("open") },
+          { id: "edit", label: tMenu("edit") },
+          { id: "repeat", label: tMenu("repeat") },
+          { id: "delete", label: tMenu("delete"), danger: true },
+        ]}
+        onClose={() => setMenuTx(null)}
+        onSelect={(id) => {
+          if (!menuTx) return;
+          if (id === "open") {
+            setSelected(menuTx);
+            return;
+          }
+          if (id === "edit") {
+            router.push(`/transactions/${menuTx.id}`);
+            return;
+          }
+          if (id === "repeat") {
+            router.push(`/transactions/new?${buildRepeatQuery(menuTx)}`);
+            return;
+          }
+          if (id === "delete") {
+            if (!confirm(tCommon("confirmDelete"))) return;
+            del.mutate(menuTx.id);
+          }
+        }}
+      />
 
       {selected && (
         <TransactionSheet

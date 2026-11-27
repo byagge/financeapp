@@ -1,13 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { buildTxQuery, fetchJson, type TxResponse } from "@/lib/types";
+import { offlineGet } from "@/lib/offline/api";
+import { buildTxQuery, type TxResponse } from "@/lib/types";
 
 export function useTransactions(params: Record<string, string | undefined | null>) {
   const url = buildTxQuery(params);
   return useQuery({
     queryKey: ["transactions", params],
-    queryFn: () => fetchJson<TxResponse>(url),
+    queryFn: () => offlineGet<TxResponse>(url),
+    networkMode: "offlineFirst",
+    staleTime: 15_000,
   });
 }
 
@@ -15,7 +18,9 @@ export function usePeople() {
   return useQuery({
     queryKey: ["people"],
     queryFn: () =>
-      fetchJson<{ items: import("@/lib/types").PersonItem[] }>("/api/people"),
+      offlineGet<{ items: import("@/lib/types").PersonItem[] }>("/api/people"),
+    networkMode: "offlineFirst",
+    staleTime: 15_000,
   });
 }
 
@@ -23,9 +28,11 @@ export function useUserCurrencies() {
   return useQuery({
     queryKey: ["user-currencies"],
     queryFn: () =>
-      fetchJson<{ items: { id: string; currency: string; createdAt: string }[] }>(
+      offlineGet<{ items: { id: string; currency: string; createdAt: string }[] }>(
         "/api/currencies"
       ),
+    networkMode: "offlineFirst",
+    staleTime: 30_000,
   });
 }
 
@@ -33,7 +40,9 @@ export function useCategories() {
   return useQuery({
     queryKey: ["categories"],
     queryFn: () =>
-      fetchJson<{ items: import("@/lib/types").CategoryItem[] }>("/api/categories"),
+      offlineGet<{ items: import("@/lib/types").CategoryItem[] }>("/api/categories"),
+    networkMode: "offlineFirst",
+    staleTime: 60_000,
   });
 }
 
@@ -101,6 +110,8 @@ export function useAnalytics(params: {
 
   return useQuery({
     queryKey: ["analytics", params],
-    queryFn: () => fetchJson<AnalyticsReport>(`/api/summary?${qs}`),
+    queryFn: () => offlineGet<AnalyticsReport>(`/api/summary?${qs}`),
+    networkMode: "offlineFirst",
+    staleTime: 15_000,
   });
 }

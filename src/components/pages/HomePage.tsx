@@ -106,6 +106,7 @@ export function HomePage() {
         <TransactionList
           items={items.slice(0, 6)}
           onSelect={setSelected}
+          onDelete={(tx) => del.mutate(tx.id)}
         />
       </div>
 

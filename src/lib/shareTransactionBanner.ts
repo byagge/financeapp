@@ -98,11 +98,14 @@ function drawBanner(opts: {
   ctx.font = "700 88px system-ui, -apple-system, Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(opts.amount, w / 2, 500, w - 120);
+  const amountY = opts.typeLabel?.trim() ? 500 : 540;
+  ctx.fillText(opts.amount, w / 2, amountY, w - 120);
 
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  ctx.font = "600 44px system-ui, -apple-system, Segoe UI, sans-serif";
-  ctx.fillText(opts.typeLabel, w / 2, 590, w - 120);
+  if (opts.typeLabel?.trim()) {
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.font = "600 44px system-ui, -apple-system, Segoe UI, sans-serif";
+    ctx.fillText(opts.typeLabel, w / 2, 590, w - 120);
+  }
 
   // Meta card: date (+ rate when foreign currency)
   const hasRate = Boolean(opts.rateLabel);

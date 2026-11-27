@@ -97,6 +97,19 @@ body {
   min-height: -webkit-fill-available;
   overscroll-behavior-y: none;
   -webkit-text-size-adjust: 100%;
+  /* App-like: no accidental text selection / callout on long-press */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable="true"],
+.allow-select {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 /* Installed on Home Screen — feel like a native shell */

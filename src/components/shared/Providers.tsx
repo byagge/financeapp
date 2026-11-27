@@ -5,7 +5,14 @@ import { SessionProvider } from "next-auth/react";
 import { useState } from "react";
 import { AppLockProvider } from "@/components/providers/AppLockProvider";
 import { DisplayCurrencyProvider } from "@/components/providers/DisplayCurrencyProvider";
+import { OfflineProvider } from "@/components/providers/OfflineProvider";
+import {
+  OfflineAuthFetchPatch,
+  SessionCacheSync,
+} from "@/components/providers/OfflineSessionBridge";
+import { OfflineBanner } from "@/components/shared/OfflineBanner";
 import { PresenceHeartbeat } from "@/components/shared/PresenceHeartbeat";
+import { ServiceWorkerUpdater } from "@/components/shared/ServiceWorkerUpdater";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -15,21 +22,34 @@ export function Providers({ children }: { children: React.ReactNode }) {
           queries: {
             staleTime: 30_000,
             refetchOnWindowFocus: true,
+            networkMode: "offlineFirst",
+            retry: 1,
+          },
+          mutations: {
+            networkMode: "offlineFirst",
           },
         },
       })
   );
 
   return (
-    <SessionProvider>
-      <QueryClientProvider client={client}>
-        <DisplayCurrencyProvider>
-          <AppLockProvider>
-            <PresenceHeartbeat />
-            {children}
-          </AppLockProvider>
-        </DisplayCurrencyProvider>
-      </QueryClientProvider>
-    </SessionProvider>
+    <OfflineAuthFetchPatch>
+      <SessionProvider refetchWhenOffline={false}>
+        <SessionCacheSync>
+          <QueryClientProvider client={client}>
+            <DisplayCurrencyProvider>
+              <OfflineProvider>
+                <AppLockProvider>
+                  <PresenceHeartbeat />
+                  <ServiceWorkerUpdater />
+                  <OfflineBanner />
+                  {children}
+                </AppLockProvider>
+              </OfflineProvider>
+            </DisplayCurrencyProvider>
+          </QueryClientProvider>
+        </SessionCacheSync>
+      </SessionProvider>
+    </OfflineAuthFetchPatch>
   );
 }
