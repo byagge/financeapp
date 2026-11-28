@@ -21,7 +21,7 @@ import {
   formatBalance,
   formatMoney,
   formatRate,
-  parseRateFromComment,
+  resolveExchangeRate,
 } from "@/lib/format";
 import { shareTransactionBanner } from "@/lib/shareTransactionBanner";
 import type { TxItem } from "@/lib/types";
@@ -55,6 +55,12 @@ export function TransactionSheet({
     (v, i, arr) => Boolean(v) && arr.indexOf(v) === i
   );
   const purpose = purposeLines.join("\n");
+  const effectiveRate = resolveExchangeRate(
+    tx.exchangeRate,
+    tx.note,
+    tx.name,
+    purpose
+  );
 
   const [collapse, setCollapse] = useState(0);
   const [sharing, setSharing] = useState(false);
@@ -68,13 +74,8 @@ export function TransactionSheet({
     if (sharing) return;
     setSharing(true);
     try {
-      const commentRate = parseRateFromComment(tx.note, tx.name);
-      const shareRate =
-        currency === "KGS"
-          ? null
-          : (commentRate ?? tx.exchangeRate ?? 1);
       const rateLabel =
-        shareRate != null ? formatRate(shareRate, currency) : null;
+        currency !== "KGS" ? formatRate(effectiveRate, currency) : null;
 
       // WhatsApp-style *bold* for a clear, scannable receipt.
       const lines = [
@@ -225,7 +226,7 @@ export function TransactionSheet({
               {currency !== "KGS" && (
                 <Row
                   label={tCurr("rate")}
-                  value={formatRate(tx.exchangeRate || 1, currency)}
+                  value={formatRate(effectiveRate, currency)}
                 />
               )}
               <Row label={t("type")} value={typeLabel} />

@@ -75,16 +75,31 @@ export function formatRate(rate: number, currency: string = BASE_CURRENCY) {
   return `1 ${currencySymbol(currency)} = ${formatRateValue(rate)} ${currencySymbol(BASE_CURRENCY)}`;
 }
 
-/** Parse `Курс 87.90` / `курс: 87,5` from note/name for share display. */
+/**
+ * Parse `Курс 55` / `курс: 87,5` / `КУРС 95.66` from note/name.
+ * Last match wins if several are present.
+ */
 export function parseRateFromComment(
   ...parts: (string | null | undefined)[]
 ): number | null {
   const text = parts.filter(Boolean).join("\n");
   if (!text) return null;
-  const m = text.match(/курс\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
-  if (!m) return null;
-  const value = Number(m[1].replace(",", "."));
-  return Number.isFinite(value) && value > 0 ? value : null;
+  const re = /курс[\s:=\-–—]*(\d+(?:[.,]\d+)?)/giu;
+  let match: RegExpExecArray | null;
+  let last: number | null = null;
+  while ((match = re.exec(text))) {
+    const value = Number(match[1].replace(",", "."));
+    if (Number.isFinite(value) && value > 0) last = value;
+  }
+  return last;
+}
+
+/** Prefer rate written in the comment over the stored/system rate. */
+export function resolveExchangeRate(
+  stored: number | null | undefined,
+  ...parts: (string | null | undefined)[]
+): number {
+  return parseRateFromComment(...parts) ?? (stored && stored > 0 ? stored : 1);
 }
 
 export function formatTxDate(

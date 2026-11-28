@@ -11,7 +11,7 @@ import { usePeople } from "@/hooks/useFinance";
 import { useRateToKgs } from "@/hooks/useExchangeRates";
 import { BASE_CURRENCY } from "@/lib/currency";
 import { fetchJson } from "@/lib/types";
-import { formatRateValue, roundRate } from "@/lib/format";
+import { formatRateValue, parseRateFromComment, roundRate } from "@/lib/format";
 import { todayISO } from "@/lib/utils";
 
 type FormState = {
@@ -79,16 +79,25 @@ export function TransactionForm({
 
   const mutation = useMutation({
     mutationFn: async () => {
+      const name =
+        form.name.trim() ||
+        selectedPerson?.name ||
+        (Number(form.income) > 0 ? t("income") : t("expense"));
+      const note = form.note.trim();
+      const rate =
+        form.currency === BASE_CURRENCY
+          ? 1
+          : roundRate(
+              parseRateFromComment(note, name) ??
+                (Number(form.exchangeRate) || 1)
+            );
       const payload = {
-        name:
-          form.name.trim() ||
-          selectedPerson?.name ||
-          (Number(form.income) > 0 ? t("income") : t("expense")),
+        name,
         income: Number(form.income) || 0,
         expense: Number(form.expense) || 0,
         currency: form.currency,
-        exchangeRate: roundRate(Number(form.exchangeRate) || 1),
-        note: form.note.trim(),
+        exchangeRate: rate,
+        note,
         date: form.date,
         personId: form.personId || null,
         categoryId: null,
@@ -262,7 +271,18 @@ export function TransactionForm({
 
       <input
         value={form.note}
-        onChange={(e) => set({ note: e.target.value })}
+        onChange={(e) => {
+          const note = e.target.value;
+          const fromComment = parseRateFromComment(note);
+          if (fromComment != null && form.currency !== BASE_CURRENCY) {
+            set({
+              note,
+              exchangeRate: formatRateValue(roundRate(fromComment)),
+            });
+            return;
+          }
+          set({ note });
+        }}
         placeholder={t("note")}
         className="w-full bg-card rounded-[20px] px-4 py-3 outline-none text-[14px] font-medium shadow-card"
       />

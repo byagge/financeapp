@@ -32,7 +32,12 @@ import { useRateToKgs } from "@/hooks/useExchangeRates";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
 import { groupBalancesByCurrency } from "@/lib/balances";
 import { BASE_CURRENCY, currencySymbol } from "@/lib/currency";
-import { formatBalance, formatRateValue, roundRate } from "@/lib/format";
+import {
+  formatBalance,
+  formatRateValue,
+  parseRateFromComment,
+  roundRate,
+} from "@/lib/format";
 import { personMatchScore } from "@/lib/personSearch";
 import { fetchJson } from "@/lib/types";
 import { todayISO } from "@/lib/utils";
@@ -238,25 +243,41 @@ export function NewTransactionPage({
   }, [date, locale]);
 
   function applyNoteSuggestion(text: string) {
-    setNote(text.slice(0, NOTE_MAX));
+    applyNote(text.slice(0, NOTE_MAX));
+  }
+
+  function applyNote(next: string) {
+    const clipped = next.slice(0, NOTE_MAX);
+    setNote(clipped);
+    const fromComment = parseRateFromComment(clipped);
+    if (fromComment != null && currency !== BASE_CURRENCY) {
+      const nextRate = roundRate(fromComment);
+      setExchangeRate(nextRate);
+      setRateText(formatRateValue(nextRate));
+    }
   }
 
   const mutation = useMutation({
     mutationFn: async () => {
       const value = Number(amount.replace(",", ".")) || 0;
       if (value <= 0) throw new Error("amount");
-      if (!exchangeRate || exchangeRate <= 0) throw new Error("rate");
       const title =
         selectedPerson?.name ||
         (type === "income" ? t("income") : t("expense"));
+      const noteText = note.trim();
+      const rate =
+        currency === BASE_CURRENCY
+          ? 1
+          : roundRate(parseRateFromComment(noteText, title) ?? exchangeRate);
+      if (!rate || rate <= 0) throw new Error("rate");
 
       const payload = {
         name: title,
         income: type === "income" ? value : 0,
         expense: type === "expense" ? value : 0,
         currency,
-        exchangeRate: roundRate(exchangeRate),
-        note: note.trim(),
+        exchangeRate: rate,
+        note: noteText,
         date,
         personId: personId || null,
         categoryId: null,
@@ -535,7 +556,7 @@ export function NewTransactionPage({
         </div>
         <textarea
           value={note}
-          onChange={(e) => setNote(e.target.value.slice(0, NOTE_MAX))}
+          onChange={(e) => applyNote(e.target.value)}
           placeholder={t("notePlaceholder")}
           rows={2}
           className="w-full bg-transparent outline-none text-[16px] font-medium resize-none min-h-[52px] placeholder:text-muted"
