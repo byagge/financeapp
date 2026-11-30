@@ -6,7 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { categories, transactions, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
-import { adminRank, canManageUser } from "@/lib/roles";
+import { adminRank, canManageUser, canSeeUserInAdmin } from "@/lib/roles";
 import { nowISO } from "@/lib/utils";
 
 const createSchema = z.object({
@@ -40,9 +40,7 @@ export async function GET() {
     .from(users)
     .orderBy(asc(users.createdAt))
     .all()
-    .filter((u) =>
-      canManageUser(authResult.role, u.role, authResult.userId, u.id)
-    );
+    .filter((u) => canSeeUserInAdmin(authResult.role, u.role));
 
   const totals = db
     .select({

@@ -18,15 +18,28 @@ export function isAdminRole(role?: string | null): boolean {
   return adminRank(role) < 100;
 }
 
-/** Viewer may open / manage target if target is strictly below them (or is themselves). */
+/**
+ * Admin list / detail: only people strictly below you.
+ * - manager cannot see admin or superadmin
+ * - admin cannot see superadmin
+ * - peers are hidden too
+ */
+export function canSeeUserInAdmin(
+  viewerRole: string | null | undefined,
+  targetRole: string | null | undefined
+): boolean {
+  return adminRank(viewerRole) < adminRank(targetRole);
+}
+
+/** Same as visibility: manage/delete only subordinates. */
 export function canManageUser(
   viewerRole: string | null | undefined,
   targetRole: string | null | undefined,
   viewerId: string,
   targetId: string
 ): boolean {
-  if (viewerId === targetId) return true;
-  return adminRank(viewerRole) < adminRank(targetRole);
+  if (viewerId === targetId) return false;
+  return canSeeUserInAdmin(viewerRole, targetRole);
 }
 
 export function roleLabelKey(

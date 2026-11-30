@@ -10,7 +10,7 @@ import {
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
 import { groupBalancesByCurrency } from "@/lib/balances";
-import { canManageUser } from "@/lib/roles";
+import { canSeeUserInAdmin } from "@/lib/roles";
 import type { TxItem } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -38,7 +38,8 @@ export async function GET(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (!canManageUser(authResult.role, user.role, authResult.userId, user.id)) {
+  // Never expose a peer or someone above this admin.
+  if (!canSeeUserInAdmin(authResult.role, user.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
