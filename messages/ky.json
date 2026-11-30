@@ -268,7 +268,22 @@
     "confirmDelete": "Бул колдонуучуну өчүрөсүзбү?",
     "lastOnline": "Акыркы онлайн",
     "onlineNow": "азыр онлайн",
-    "neverOnline": "кирген эмес"
+    "neverOnline": "кирген эмес",
+    "search": "Кызматкерди издөө",
+    "searchEmpty": "Табылган жок",
+    "createTitle": "Жаңы аккаунт",
+    "createHint": "Email жана сырсөз менен дароо кире алат",
+    "employeesCount": "{count} адам",
+    "opsCount": "{count} оп.",
+    "userNotFound": "Кызматкер табылган жок",
+    "backToList": "Тизмеге",
+    "balance": "Баланс",
+    "balanceHint": "Тандалган мезгил үчүн",
+    "allTimeTotal": "Жалпы",
+    "currencies": "Валюталар",
+    "people": "Адамдар",
+    "noPerson": "Адамсыз",
+    "transactions": "Транзакциялар"
   },
   "analytics": {
     "title": "Аналитика",

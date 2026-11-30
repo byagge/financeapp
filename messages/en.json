@@ -268,7 +268,22 @@
     "confirmDelete": "Delete this user?",
     "lastOnline": "Last online",
     "onlineNow": "online now",
-    "neverOnline": "never"
+    "neverOnline": "never",
+    "search": "Search employee",
+    "searchEmpty": "No matches",
+    "createTitle": "New account",
+    "createHint": "They can sign in with email and password right away",
+    "employeesCount": "{count} people",
+    "opsCount": "{count} txs",
+    "userNotFound": "Employee not found",
+    "backToList": "Back to list",
+    "balance": "Balance",
+    "balanceHint": "For selected period",
+    "allTimeTotal": "All time",
+    "currencies": "Currencies",
+    "people": "People",
+    "noPerson": "No person",
+    "transactions": "Transactions"
   },
   "analytics": {
     "title": "Analytics",

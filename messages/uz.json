@@ -268,7 +268,22 @@
     "confirmDelete": "Бу фойдаланувчини ўчириш?",
     "lastOnline": "Охирги онлайн",
     "onlineNow": "ҳозир онлайн",
-    "neverOnline": "ҳали кирмаган"
+    "neverOnline": "ҳали кирмаган",
+    "search": "Xodimni qidirish",
+    "searchEmpty": "Topilmadi",
+    "createTitle": "Yangi akkaunt",
+    "createHint": "Email va parol bilan darhol kirishi mumkin",
+    "employeesCount": "{count} kishi",
+    "opsCount": "{count} amal",
+    "userNotFound": "Xodim topilmadi",
+    "backToList": "Ro‘yxatga",
+    "balance": "Balans",
+    "balanceHint": "Tanlangan davr uchun",
+    "allTimeTotal": "Jami",
+    "currencies": "Valyutalar",
+    "people": "Odamlar",
+    "noPerson": "Odamsiz",
+    "transactions": "Tranzaksiyalar"
   },
   "analytics": {
     "title": "Таҳлил",

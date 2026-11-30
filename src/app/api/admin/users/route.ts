@@ -4,7 +4,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db } from "@/db";
-import { categories, users } from "@/db/schema";
+import { categories, transactions, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
 import { nowISO } from "@/lib/utils";
 
@@ -40,7 +40,40 @@ export async function GET() {
     .orderBy(asc(users.createdAt))
     .all();
 
-  return NextResponse.json({ items });
+  const totals = db
+    .select({
+      userId: transactions.userId,
+      txCount: sql<number>`count(*)`,
+      income: sql<number>`coalesce(sum(${transactions.income} * ${transactions.exchangeRate}), 0)`,
+      expense: sql<number>`coalesce(sum(${transactions.expense} * ${transactions.exchangeRate}), 0)`,
+    })
+    .from(transactions)
+    .groupBy(transactions.userId)
+    .all();
+
+  const byUser = new Map(
+    totals.map((t) => [
+      t.userId,
+      {
+        txCount: Number(t.txCount ?? 0),
+        income: Number(t.income ?? 0),
+        expense: Number(t.expense ?? 0),
+      },
+    ])
+  );
+
+  return NextResponse.json({
+    items: items.map((u) => {
+      const stats = byUser.get(u.id) || { txCount: 0, income: 0, expense: 0 };
+      return {
+        ...u,
+        txCount: stats.txCount,
+        income: stats.income,
+        expense: stats.expense,
+        total: stats.income - stats.expense,
+      };
+    }),
+  });
 }
 
 export async function POST(req: Request) {
@@ -95,6 +128,11 @@ export async function POST(req: Request) {
         role: "user",
         locale,
         createdAt,
+        lastOnlineAt: null,
+        txCount: 0,
+        income: 0,
+        expense: 0,
+        total: 0,
       },
       { status: 201 }
     );

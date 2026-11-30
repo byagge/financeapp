@@ -268,7 +268,22 @@
     "confirmDelete": "Удалить этого пользователя?",
     "lastOnline": "Последний онлайн",
     "onlineNow": "сейчас в сети",
-    "neverOnline": "ещё не заходил"
+    "neverOnline": "ещё не заходил",
+    "search": "Поиск сотрудника",
+    "searchEmpty": "Никого не нашли",
+    "createTitle": "Новый аккаунт",
+    "createHint": "Сотрудник сразу сможет войти по email и паролю",
+    "employeesCount": "{count} чел.",
+    "opsCount": "{count} опер.",
+    "userNotFound": "Сотрудник не найден",
+    "backToList": "К списку",
+    "balance": "Баланс",
+    "balanceHint": "За выбранный период",
+    "allTimeTotal": "Всего",
+    "currencies": "Валюты",
+    "people": "Люди",
+    "noPerson": "Без человека",
+    "transactions": "Транзакции"
   },
   "analytics": {
     "title": "Аналитика",
