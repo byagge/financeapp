@@ -1,5 +1,5 @@
 /**
- * Create schema if needed, then upsert admin + 107@finance.app
+ * Create schema if needed, then upsert hierarchy accounts.
  * Usage on server: cd /opt/finance && node scripts/upsert-users.js
  */
 const { hashSync } = require("bcryptjs");
@@ -103,10 +103,25 @@ try {
   /* ignore */
 }
 
+// Migrate old mid-level email if present
+const oldMid = db
+  .prepare("SELECT id FROM users WHERE email = ?")
+  .get("996554665555@finance.arix.vu");
+if (oldMid) {
+  const clash = db.prepare("SELECT id FROM users WHERE email = ?").get("555@finance.arix.vu");
+  if (!clash) {
+    db.prepare("UPDATE users SET email = ? WHERE id = ?").run(
+      "555@finance.arix.vu",
+      oldMid.id
+    );
+  }
+}
+
 const result = {
   dbPath,
-  admin: upsert(adminEmail, "Admin", "admin"),
-  user: upsert("107@finance.app", "107", "user"),
+  superadmin: upsert(adminEmail, "Admin", "superadmin"),
+  admin: upsert("555@finance.arix.vu", "Shakir", "admin"),
+  manager: upsert("107@finance.app", "107", "manager"),
   users: db.prepare("SELECT email, role FROM users ORDER BY created_at").all(),
 };
 console.log(JSON.stringify(result, null, 2));

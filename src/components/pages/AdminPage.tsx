@@ -11,6 +11,7 @@ import { FullScreenLoader } from "@/components/shared/FullScreenLoader";
 import { useRouter } from "@/i18n/routing";
 import { formatBalance } from "@/lib/format";
 import { dateFnsLocale } from "@/lib/locale";
+import { isAdminRole, roleLabelKey } from "@/lib/roles";
 import { fetchJson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -80,7 +81,7 @@ export function AdminPage() {
 
   useEffect(() => {
     if (status === "loading") return;
-    if (session?.user?.role !== "admin") {
+    if (!isAdminRole(session?.user?.role)) {
       router.replace("/");
     }
   }, [session, status, router]);
@@ -88,7 +89,7 @@ export function AdminPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-users"],
     queryFn: () => fetchJson<{ items: AdminUser[] }>("/api/admin/users"),
-    enabled: session?.user?.role === "admin",
+    enabled: isAdminRole(session?.user?.role),
     refetchInterval: 30_000,
   });
 
@@ -123,7 +124,7 @@ export function AdminPage() {
     );
   }, [items, query]);
 
-  if (status === "loading" || session?.user?.role !== "admin") {
+  if (status === "loading" || !isAdminRole(session?.user?.role)) {
     return <FullScreenLoader />;
   }
 
@@ -210,12 +211,12 @@ export function AdminPage() {
                     <span
                       className={cn(
                         "text-[10px] font-semibold rounded-full px-2 py-0.5 shrink-0",
-                        u.role === "admin"
+                        isAdminRole(u.role)
                           ? "bg-primary-soft text-primary"
                           : "bg-background text-muted-strong"
                       )}
                     >
-                      {u.role === "admin" ? t("roleAdmin") : t("roleUser")}
+                      {t(roleLabelKey(u.role))}
                     </span>
                   </div>
                   <div className="text-[12px] text-muted truncate mt-0.5">

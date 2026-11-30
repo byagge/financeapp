@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { categories, transactions, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
+import { adminRank, canManageUser } from "@/lib/roles";
 import { nowISO } from "@/lib/utils";
 
 const createSchema = z.object({
@@ -38,7 +39,10 @@ export async function GET() {
     })
     .from(users)
     .orderBy(asc(users.createdAt))
-    .all();
+    .all()
+    .filter((u) =>
+      canManageUser(authResult.role, u.role, authResult.userId, u.id)
+    );
 
   const totals = db
     .select({
@@ -97,6 +101,7 @@ export async function POST(req: Request) {
     const locale = parsed.data.locale ?? "ru";
     const createdAt = nowISO();
 
+    // Admins can only create employees (users below everyone).
     db.insert(users)
       .values({
         id,
@@ -160,13 +165,22 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  if (target.role === "admin") {
-    const adminsLeft = db
+  if (!canManageUser(authResult.role, target.role, authResult.userId, id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  // Viewer must be strictly above target (not self — already blocked).
+  if (adminRank(authResult.role) >= adminRank(target.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  if (target.role === "superadmin") {
+    const supersLeft = db
       .select({ count: sql<number>`count(*)` })
       .from(users)
-      .where(and(eq(users.role, "admin"), ne(users.id, id)))
+      .where(and(eq(users.role, "superadmin"), ne(users.id, id)))
       .get();
-    if (Number(adminsLeft?.count ?? 0) < 1) {
+    if (Number(supersLeft?.count ?? 0) < 1) {
       return NextResponse.json({ error: "Cannot delete last admin" }, { status: 400 });
     }
   }

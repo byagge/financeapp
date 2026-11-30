@@ -283,7 +283,9 @@
     "currencies": "Currencies",
     "people": "People",
     "noPerson": "No person",
-    "transactions": "Transactions"
+    "transactions": "Transactions",
+    "roleSuperadmin": "Superadmin",
+    "roleManager": "Manager"
   },
   "analytics": {
     "title": "Analytics",

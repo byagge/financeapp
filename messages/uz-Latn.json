@@ -283,7 +283,9 @@
     "currencies": "Valyutalar",
     "people": "Odamlar",
     "noPerson": "Odamsiz",
-    "transactions": "Tranzaksiyalar"
+    "transactions": "Tranzaksiyalar",
+    "roleSuperadmin": "Superadmin",
+    "roleManager": "Menejer"
   },
   "analytics": {
     "title": "Tahlil",

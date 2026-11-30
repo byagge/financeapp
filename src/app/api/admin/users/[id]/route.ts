@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
 import { groupBalancesByCurrency } from "@/lib/balances";
+import { canManageUser } from "@/lib/roles";
 import type { TxItem } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -35,6 +36,10 @@ export async function GET(req: Request, ctx: Ctx) {
 
   if (!user) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (!canManageUser(authResult.role, user.role, authResult.userId, user.id)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);

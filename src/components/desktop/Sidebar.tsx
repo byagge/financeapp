@@ -12,6 +12,7 @@ import {
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/routing";
+import { isAdminRole } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -27,7 +28,7 @@ export function Sidebar() {
   const tApp = useTranslations("app");
   const pathname = usePathname();
   const { data: session } = useSession();
-  const isAdmin = session?.user?.role === "admin";
+  const isAdmin = isAdminRole(session?.user?.role);
 
   return (
     <aside className="hidden lg:flex w-64 shrink-0 flex-col bg-card border-r border-line min-h-screen sticky top-0">

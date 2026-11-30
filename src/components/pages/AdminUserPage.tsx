@@ -21,6 +21,7 @@ import type { CurrencyBalance } from "@/lib/balances";
 import { formatBalance, formatMoney } from "@/lib/format";
 import { dateFnsLocale } from "@/lib/locale";
 import { defaultPeriodFilter, type PeriodFilter } from "@/lib/period";
+import { isAdminRole, roleLabelKey } from "@/lib/roles";
 import { fetchJson, type TxItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -97,7 +98,7 @@ export function AdminUserPage({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (status === "loading") return;
-    if (session?.user?.role !== "admin") router.replace("/");
+    if (!isAdminRole(session?.user?.role)) router.replace("/");
   }, [session, status, router]);
 
   const { data, isLoading, error } = useQuery({
@@ -106,7 +107,7 @@ export function AdminUserPage({ userId }: { userId: string }) {
       fetchJson<AdminUserDetail>(
         `/api/admin/users/${encodeURIComponent(userId)}?from=${period.from}&to=${period.to}`
       ),
-    enabled: session?.user?.role === "admin",
+    enabled: isAdminRole(session?.user?.role),
   });
 
   const remove = useMutation({
@@ -129,7 +130,7 @@ export function AdminUserPage({ userId }: { userId: string }) {
     [data?.balances]
   );
 
-  if (status === "loading" || session?.user?.role !== "admin") {
+  if (status === "loading" || !isAdminRole(session?.user?.role)) {
     return <FullScreenLoader />;
   }
 
@@ -190,15 +191,15 @@ export function AdminUserPage({ userId }: { userId: string }) {
           <span
             className={cn(
               "text-[11px] font-semibold rounded-full px-2.5 py-1 shrink-0",
-              user.role === "admin"
+              isAdminRole(user.role)
                 ? "bg-primary-soft text-primary"
                 : "bg-background text-muted-strong"
             )}
           >
-            {user.role === "admin" ? t("roleAdmin") : t("roleUser")}
+            {t(roleLabelKey(user.role))}
           </span>
         </div>
-        {user.id !== session.user.id && (
+        {user.id !== session?.user?.id && (
           <button
             type="button"
             className="mt-0.5 w-10 h-10 rounded-full hover:bg-danger-soft text-[#EF4444] flex items-center justify-center shrink-0"

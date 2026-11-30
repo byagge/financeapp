@@ -263,7 +263,7 @@
     "create": "Яратиш",
     "save": "Ҳисоб яратиш",
     "empty": "Фойдаланувчилар йўқ",
-    "roleAdmin": "Админ",
+    "roleAdmin": "Admin",
     "roleUser": "Фойдаланувчи",
     "confirmDelete": "Бу фойдаланувчини ўчириш?",
     "lastOnline": "Охирги онлайн",
@@ -283,7 +283,9 @@
     "currencies": "Valyutalar",
     "people": "Odamlar",
     "noPerson": "Odamsiz",
-    "transactions": "Tranzaksiyalar"
+    "transactions": "Tranzaksiyalar",
+    "roleSuperadmin": "Superadmin",
+    "roleManager": "Menejer"
   },
   "analytics": {
     "title": "Таҳлил",

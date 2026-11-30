@@ -5,7 +5,8 @@ export const users = sqliteTable("users", {
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  role: text("role").notNull().default("user"), // user | admin
+  /** user | manager | admin | superadmin — lower privilege sees less */
+  role: text("role").notNull().default("user"),
   locale: text("locale").notNull().default("ru"),
   createdAt: text("created_at").notNull(),
   lastOnlineAt: text("last_online_at"),

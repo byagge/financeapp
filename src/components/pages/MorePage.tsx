@@ -20,6 +20,7 @@ import { clearAllOfflineData } from "@/lib/offline/store";
 import { drainOutbox } from "@/lib/offline/sync";
 import { BASE_CURRENCY } from "@/lib/currency";
 import { formatRateValue } from "@/lib/format";
+import { isAdminRole } from "@/lib/roles";
 
 export function MorePage() {
   const t = useTranslations("more");
@@ -33,7 +34,7 @@ export function MorePage() {
   const { data: walletsData, isLoading: walletsLoading } = useUserCurrencies();
   const [confirmLogout, setConfirmLogout] = useState(false);
 
-  const isAdmin = session?.user?.role === "admin";
+  const isAdmin = isAdminRole(session?.user?.role);
   const name = session?.user?.name || "—";
 
   const rateItems = useMemo(() => {

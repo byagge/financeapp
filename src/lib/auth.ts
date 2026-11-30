@@ -40,5 +40,46 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
+  callbacks: {
+    async jwt({ token, user, trigger, session }) {
+      if (user) {
+        token.id = user.id;
+        token.locale = user.locale ?? "ru";
+        token.role = user.role ?? "user";
+        if (user.name) token.name = user.name;
+      }
+      if (trigger === "update" && session) {
+        if (session.name) token.name = session.name;
+        if (session.locale) token.locale = session.locale;
+      }
+      // Keep role/name in sync with DB (hierarchy changes without re-login).
+      if (token.id) {
+        const row = db
+          .select({
+            role: users.role,
+            name: users.name,
+            locale: users.locale,
+          })
+          .from(users)
+          .where(eq(users.id, String(token.id)))
+          .get();
+        if (row) {
+          token.role = row.role || "user";
+          token.name = row.name;
+          token.locale = row.locale || "ru";
+        }
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user) {
+        session.user.id = token.id as string;
+        session.user.locale = (token.locale as string) ?? "ru";
+        session.user.role = (token.role as string) ?? "user";
+        if (token.name) session.user.name = token.name as string;
+      }
+      return session;
+    },
+  },
   secret: process.env.AUTH_SECRET,
 });

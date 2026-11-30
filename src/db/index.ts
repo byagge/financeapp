@@ -115,14 +115,18 @@ function ensureAdmin(sqlite: Database.Database) {
     .get(email) as { id: string; role: string } | undefined;
 
   if (existing) {
-    if (existing.role !== "admin") {
-      sqlite.prepare(`UPDATE users SET role = 'admin' WHERE id = ?`).run(existing.id);
+    if (existing.role !== "superadmin") {
+      sqlite
+        .prepare(`UPDATE users SET role = 'superadmin' WHERE id = ?`)
+        .run(existing.id);
     }
     return;
   }
 
   const admin = sqlite
-    .prepare(`SELECT id FROM users WHERE role = 'admin' LIMIT 1`)
+    .prepare(
+      `SELECT id FROM users WHERE role IN ('superadmin', 'admin', 'manager') LIMIT 1`
+    )
     .get() as { id: string } | undefined;
   if (admin) return;
 
@@ -130,7 +134,7 @@ function ensureAdmin(sqlite: Database.Database) {
     sqlite
       .prepare(
         `INSERT INTO users (id, name, email, password_hash, role, locale, created_at)
-         VALUES (?, ?, ?, ?, 'admin', 'ru', ?)`
+         VALUES (?, ?, ?, ?, 'superadmin', 'ru', ?)`
       )
       .run(nanoid(), name, email, hashSync(password, 10), new Date().toISOString());
   } catch (err) {

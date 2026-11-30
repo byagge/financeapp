@@ -283,7 +283,9 @@
     "currencies": "Валюталар",
     "people": "Адамдар",
     "noPerson": "Адамсыз",
-    "transactions": "Транзакциялар"
+    "transactions": "Транзакциялар",
+    "roleSuperadmin": "Суперадмин",
+    "roleManager": "Менеджер"
   },
   "analytics": {
     "title": "Аналитика",

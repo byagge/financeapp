@@ -283,7 +283,9 @@
     "currencies": "Валюты",
     "people": "Люди",
     "noPerson": "Без человека",
-    "transactions": "Транзакции"
+    "transactions": "Транзакции",
+    "roleSuperadmin": "Суперадмин",
+    "roleManager": "Менеджер"
   },
   "analytics": {
     "title": "Аналитика",
