@@ -5,8 +5,8 @@ import { users } from "@/db/schema";
 import { requireUser } from "@/lib/api";
 import { nowISO } from "@/lib/utils";
 
-export async function POST() {
-  const authResult = await requireUser();
+export async function POST(req: Request) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   db.update(users)

@@ -7,12 +7,14 @@ import { db } from "@/db";
 import { categories, transactions, users } from "@/db/schema";
 import { requireAdmin } from "@/lib/api";
 import { adminRank, canManageUser, canSeeUserInAdmin } from "@/lib/roles";
+import { decryptField } from "@/lib/security/crypto";
+import { encName } from "@/lib/secureData";
 import { nowISO } from "@/lib/utils";
 
 const createSchema = z.object({
   name: z.string().min(1).max(100),
   email: z.string().email(),
-  password: z.string().min(6).max(100),
+  password: z.string().min(10).max(100),
   locale: z.enum(["ru", "uz", "uz-Latn", "ky", "en"]).optional(),
 });
 
@@ -23,8 +25,8 @@ const DEFAULT_CATEGORIES = [
   { ru: "Прочее", uz: "Бошқа" },
 ];
 
-export async function GET() {
-  const authResult = await requireAdmin();
+export async function GET(req: Request) {
+  const authResult = await requireAdmin(req);
   if ("error" in authResult) return authResult.error;
 
   const items = db
@@ -69,6 +71,7 @@ export async function GET() {
       const stats = byUser.get(u.id) || { txCount: 0, income: 0, expense: 0 };
       return {
         ...u,
+        name: decryptField(u.name),
         txCount: stats.txCount,
         income: stats.income,
         expense: stats.expense,
@@ -79,7 +82,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireAdmin();
+  const authResult = await requireAdmin(req);
   if ("error" in authResult) return authResult.error;
 
   try {
@@ -95,7 +98,7 @@ export async function POST(req: Request) {
     }
 
     const id = nanoid();
-    const passwordHash = await hash(parsed.data.password, 10);
+    const passwordHash = await hash(parsed.data.password, 12);
     const locale = parsed.data.locale ?? "ru";
     const createdAt = nowISO();
 
@@ -103,7 +106,7 @@ export async function POST(req: Request) {
     db.insert(users)
       .values({
         id,
-        name: parsed.data.name.trim(),
+        name: encName(parsed.data.name),
         email,
         passwordHash,
         role: "user",
@@ -117,7 +120,7 @@ export async function POST(req: Request) {
         .values({
           id: nanoid(),
           userId: id,
-          name: locale === "uz" ? cat.uz : cat.ru,
+          name: encName(locale === "uz" ? cat.uz : cat.ru),
           createdAt,
         })
         .run();
@@ -145,7 +148,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const authResult = await requireAdmin();
+  const authResult = await requireAdmin(req);
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(req.url);

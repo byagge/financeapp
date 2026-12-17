@@ -11,12 +11,14 @@ import {
 import { requireAdmin } from "@/lib/api";
 import { groupBalancesByCurrency } from "@/lib/balances";
 import { canSeeUserInAdmin } from "@/lib/roles";
+import { decryptField } from "@/lib/security/crypto";
+import { decryptTxRow } from "@/lib/secureData";
 import type { TxItem } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, ctx: Ctx) {
-  const authResult = await requireAdmin();
+  const authResult = await requireAdmin(req);
   if ("error" in authResult) return authResult.error;
 
   const { id } = await ctx.params;
@@ -73,7 +75,8 @@ export async function GET(req: Request, ctx: Ctx) {
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(...conditions))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
-    .all();
+    .all()
+    .map((r) => decryptTxRow(r));
 
   const income = rows.reduce(
     (s, r) => s + (r.income || 0) * (r.exchangeRate || 1),
@@ -113,7 +116,7 @@ export async function GET(req: Request, ctx: Ctx) {
     .all()
     .map((r) => ({
       personId: r.personId,
-      personName: r.personName || null,
+      personName: r.personName ? decryptField(r.personName) : null,
       avatarColor: r.avatarColor || "#A5B4FC",
       income: Number(r.income),
       expense: Number(r.expense),
@@ -136,7 +139,7 @@ export async function GET(req: Request, ctx: Ctx) {
   const allExpense = Number(allTime?.expense ?? 0);
 
   return NextResponse.json({
-    user,
+    user: { ...user, name: decryptField(user.name) },
     items,
     summary: {
       income,

@@ -3,10 +3,11 @@ import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { people, transactions } from "@/db/schema";
 import { requireUser } from "@/lib/api";
+import { decryptField } from "@/lib/security/crypto";
 import { todayISO } from "@/lib/utils";
 
 export async function GET(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(req.url);
@@ -88,7 +89,7 @@ export async function GET(req: Request) {
     .all()
     .map((r) => ({
       personId: r.personId,
-      personName: r.personName || null,
+      personName: r.personName ? decryptField(r.personName) : null,
       avatarColor: r.avatarColor || "#A5B4FC",
       income: Number(r.income),
       expense: Number(r.expense),
@@ -134,7 +135,13 @@ export async function GET(req: Request) {
     .where(and(...conditions, sql`${transactions.income} > 0`))
     .orderBy(desc(sql`${kgsIncome}`))
     .limit(5)
-    .all();
+    .all()
+    .map((r) => ({
+      ...r,
+      name: decryptField(r.name),
+      note: decryptField(r.note),
+      personName: r.personName ? decryptField(r.personName) : r.personName,
+    }));
 
   const topExpense = db
     .select({
@@ -153,7 +160,13 @@ export async function GET(req: Request) {
     .where(and(...conditions, sql`${transactions.expense} > 0`))
     .orderBy(desc(sql`${kgsExpense}`))
     .limit(5)
-    .all();
+    .all()
+    .map((r) => ({
+      ...r,
+      name: decryptField(r.name),
+      note: decryptField(r.note),
+      personName: r.personName ? decryptField(r.personName) : r.personName,
+    }));
 
   return NextResponse.json({
     summary,

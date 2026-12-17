@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
 import { requireUser } from "@/lib/api";
+import { decryptField } from "@/lib/security/crypto";
+import { encName } from "@/lib/secureData";
 
 const schema = z.object({
   name: z.string().min(1).max(100),
@@ -12,7 +14,7 @@ const schema = z.object({
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, ctx: Ctx) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
   const { id } = await ctx.params;
 
@@ -29,17 +31,18 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 
   db.update(categories)
-    .set({ name: parsed.data.name.trim() })
+    .set({ name: encName(parsed.data.name) })
     .where(and(eq(categories.id, id), eq(categories.userId, authResult.userId)))
     .run();
 
+  const updated = db.select().from(categories).where(eq(categories.id, id)).get();
   return NextResponse.json(
-    db.select().from(categories).where(eq(categories.id, id)).get()
+    updated ? { ...updated, name: decryptField(updated.name) } : updated
   );
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
-  const authResult = await requireUser();
+export async function DELETE(req: Request, ctx: Ctx) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
   const { id } = await ctx.params;
 

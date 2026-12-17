@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, gte, isNull, like, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db } from "@/db";
@@ -7,6 +7,7 @@ import { categories, people, transactions } from "@/db/schema";
 import { requireUser } from "@/lib/api";
 import { BASE_CURRENCY, isValidCurrency } from "@/lib/currency";
 import { getRateToKgs } from "@/lib/exchange";
+import { decryptTxRow, encName, encNote, matchesSearch } from "@/lib/secureData";
 import { ensureUserCurrency } from "@/lib/userCurrencies";
 import { nowISO, todayISO } from "@/lib/utils";
 
@@ -24,7 +25,7 @@ const createSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(req.url);
@@ -51,30 +52,6 @@ export async function GET(req: Request) {
     conditions.push(eq(transactions.personId, personId));
   }
   if (categoryId) conditions.push(eq(transactions.categoryId, categoryId));
-  if (q) {
-    const term = q.trim();
-    const pattern = `%${term}%`;
-    const amount = Number(term.replace(",", ".").replace(/\s/g, ""));
-    const amountOk = Number.isFinite(amount) && term !== "";
-    conditions.push(
-      or(
-        like(transactions.name, pattern),
-        like(transactions.note, pattern),
-        like(transactions.date, pattern),
-        like(transactions.currency, pattern),
-        like(people.name, pattern),
-        like(categories.name, pattern),
-        sql`cast(${transactions.income} as text) like ${pattern}`,
-        sql`cast(${transactions.expense} as text) like ${pattern}`,
-        ...(amountOk
-          ? [
-              sql`${transactions.income} = ${amount}`,
-              sql`${transactions.expense} = ${amount}`,
-            ]
-          : [])
-      )!
-    );
-  }
   if (type === "income") conditions.push(sql`${transactions.income} > 0`);
   if (type === "expense") conditions.push(sql`${transactions.expense} > 0`);
 
@@ -100,31 +77,34 @@ export async function GET(req: Request) {
     .leftJoin(categories, eq(transactions.categoryId, categories.id))
     .where(and(...conditions))
     .orderBy(desc(transactions.date), desc(transactions.createdAt))
-    .all();
+    .all()
+    .map((r) => decryptTxRow(r));
 
-  const income = rows.reduce(
+  const searched = q ? rows.filter((r) => matchesSearch(r, q)) : rows;
+
+  const income = searched.reduce(
     (s, r) => s + (r.income || 0) * (r.exchangeRate || 1),
     0
   );
-  const expense = rows.reduce(
+  const expense = searched.reduce(
     (s, r) => s + (r.expense || 0) * (r.exchangeRate || 1),
     0
   );
 
   return NextResponse.json({
-    items: rows,
+    items: searched,
     summary: { income, expense, total: income - expense },
   });
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const body = await req.json();
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid data", details: parsed.error.flatten() }, { status: 400 });
+    return NextResponse.json({ error: "Invalid data" }, { status: 400 });
   }
 
   const data = parsed.data;
@@ -154,22 +134,20 @@ export async function POST(req: Request) {
     .get();
   if (existing) {
     // Idempotent replay from offline outbox
-    return NextResponse.json(
-      db.select().from(transactions).where(eq(transactions.id, id)).get(),
-      { status: 200 }
-    );
+    const replay = db.select().from(transactions).where(eq(transactions.id, id)).get();
+    return NextResponse.json(replay ? decryptTxRow(replay) : replay, { status: 200 });
   }
 
   const createdAt = nowISO();
   const row = {
     id,
     userId: authResult.userId,
-    name: data.name.trim(),
+    name: encName(data.name),
     income: data.income || 0,
     expense: data.expense || 0,
     currency,
     exchangeRate,
-    note: data.note || "",
+    note: encNote(data.note),
     date: data.date || todayISO(),
     personId: data.personId || null,
     categoryId: data.categoryId || null,
@@ -178,5 +156,5 @@ export async function POST(req: Request) {
 
   db.insert(transactions).values(row).run();
   ensureUserCurrency(authResult.userId, currency);
-  return NextResponse.json(row, { status: 201 });
+  return NextResponse.json(decryptTxRow(row), { status: 201 });
 }

@@ -13,7 +13,11 @@ export const authConfig = {
       authorize: async () => null,
     }),
   ],
-  session: { strategy: "jwt" },
+  session: {
+    strategy: "jwt",
+    maxAge: 8 * 60 * 60,
+    updateAge: 30 * 60,
+  },
   pages: {
     signIn: "/ru/login",
   },

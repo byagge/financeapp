@@ -306,7 +306,7 @@ export function AdminPage() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder={tAuth("password")}
               required
-              minLength={6}
+              minLength={10}
               className="w-full min-w-0 bg-background rounded-xl px-4 py-3.5 outline-none"
             />
             {error && <p className="text-sm text-[#EF4444]">{error}</p>}

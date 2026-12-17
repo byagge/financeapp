@@ -5,13 +5,15 @@ import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { requireUser } from "@/lib/api";
+import { decryptField } from "@/lib/security/crypto";
+import { encName } from "@/lib/secureData";
 
 const schema = z
   .object({
     name: z.string().min(1).max(100).optional(),
     locale: z.enum(["ru", "uz", "uz-Latn", "ky", "en"]).optional(),
     currentPassword: z.string().min(1).max(100).optional(),
-    newPassword: z.string().min(6).max(100).optional(),
+    newPassword: z.string().min(10).max(100).optional(),
   })
   .refine(
     (data) =>
@@ -20,8 +22,8 @@ const schema = z
     { message: "Password fields required together" }
   );
 
-export async function GET() {
-  const authResult = await requireUser();
+export async function GET(req: Request) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const user = db
@@ -37,11 +39,11 @@ export async function GET() {
     .get();
 
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(user);
+  return NextResponse.json({ ...user, name: decryptField(user.name) });
 }
 
 export async function PATCH(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const parsed = schema.safeParse(await req.json());
@@ -53,9 +55,10 @@ export async function PATCH(req: Request) {
     name?: string;
     locale?: string;
     passwordHash?: string;
+    sessionVersion?: string;
   } = {};
 
-  if (parsed.data.name) updates.name = parsed.data.name.trim();
+  if (parsed.data.name) updates.name = encName(parsed.data.name);
   if (parsed.data.locale) updates.locale = parsed.data.locale;
 
   if (parsed.data.newPassword && parsed.data.currentPassword) {
@@ -71,7 +74,8 @@ export async function PATCH(req: Request) {
     if (!valid) {
       return NextResponse.json({ error: "invalidPassword" }, { status: 400 });
     }
-    updates.passwordHash = await hash(parsed.data.newPassword, 10);
+    updates.passwordHash = await hash(parsed.data.newPassword, 12);
+    updates.sessionVersion = String(Number(user.sessionVersion || "1") + 1);
   }
 
   if (Object.keys(updates).length === 0) {
@@ -92,5 +96,5 @@ export async function PATCH(req: Request) {
     .where(eq(users.id, authResult.userId))
     .get();
 
-  return NextResponse.json(user);
+  return NextResponse.json(user ? { ...user, name: decryptField(user.name) } : user);
 }

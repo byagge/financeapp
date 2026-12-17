@@ -11,8 +11,8 @@ const createSchema = z.object({
   currency: z.string().length(3),
 });
 
-export async function GET() {
-  const authResult = await requireUser();
+export async function GET(req: Request) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   seedUserCurrencies(authResult.userId);
@@ -46,7 +46,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const body = await req.json();
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const { searchParams } = new URL(req.url);

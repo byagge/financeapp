@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db } from "@/db";
 import { people, transactions } from "@/db/schema";
 import { requireUser } from "@/lib/api";
+import { decryptField } from "@/lib/security/crypto";
+import { encName } from "@/lib/secureData";
 import { nowISO, randomAvatarColor } from "@/lib/utils";
 
 const schema = z.object({
@@ -13,8 +15,8 @@ const schema = z.object({
   avatarColor: z.string().optional(),
 });
 
-export async function GET() {
-  const authResult = await requireUser();
+export async function GET(req: Request) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const rows = db
@@ -36,21 +38,21 @@ export async function GET() {
     )
     .where(eq(people.userId, authResult.userId))
     .groupBy(people.id, people.name, people.avatarColor, people.createdAt)
-    .orderBy(asc(people.name))
-    .all();
-
-  return NextResponse.json({
-    items: rows.map((r) => ({
+    .all()
+    .map((r) => ({
       ...r,
+      name: decryptField(r.name),
       income: Number(r.income),
       expense: Number(r.expense),
       total: Number(r.income) - Number(r.expense),
-    })),
-  });
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+
+  return NextResponse.json({ items: rows });
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const body = await req.json();
@@ -62,7 +64,7 @@ export async function POST(req: Request) {
   const row = {
     id: parsed.data.id || nanoid(),
     userId: authResult.userId,
-    name: parsed.data.name.trim(),
+    name: encName(parsed.data.name),
     avatarColor: parsed.data.avatarColor || randomAvatarColor(),
     createdAt: nowISO(),
   };
@@ -73,12 +75,13 @@ export async function POST(req: Request) {
     .where(and(eq(people.id, row.id), eq(people.userId, authResult.userId)))
     .get();
   if (existing) {
+    const existingRow = db.select().from(people).where(eq(people.id, row.id)).get();
     return NextResponse.json(
-      db.select().from(people).where(eq(people.id, row.id)).get(),
+      existingRow ? { ...existingRow, name: decryptField(existingRow.name) } : existingRow,
       { status: 200 }
     );
   }
 
   db.insert(people).values(row).run();
-  return NextResponse.json(row, { status: 201 });
+  return NextResponse.json({ ...row, name: parsed.data.name.trim() }, { status: 201 });
 }

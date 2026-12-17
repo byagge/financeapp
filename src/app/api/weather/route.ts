@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/api";
 import {
   findCity,
   nearestCity,
@@ -87,6 +88,8 @@ async function locateByIp(req: NextRequest) {
 }
 
 export async function GET(req: NextRequest) {
+  const authResult = await requireUser(req);
+  if ("error" in authResult) return authResult.error;
   try {
     const cityParam = req.nextUrl.searchParams.get("city") as WeatherCityId | null;
     const latParam = req.nextUrl.searchParams.get("lat");

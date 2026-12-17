@@ -6,6 +6,7 @@ import { transactions } from "@/db/schema";
 import { requireUser } from "@/lib/api";
 import { BASE_CURRENCY, isValidCurrency } from "@/lib/currency";
 import { getRateToKgs } from "@/lib/exchange";
+import { decryptTxRow, encName, encNote } from "@/lib/secureData";
 import { ensureUserCurrency } from "@/lib/userCurrencies";
 
 const updateSchema = z.object({
@@ -22,8 +23,8 @@ const updateSchema = z.object({
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, ctx: Ctx) {
-  const authResult = await requireUser();
+export async function GET(req: Request, ctx: Ctx) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
   const { id } = await ctx.params;
 
@@ -34,11 +35,11 @@ export async function GET(_req: Request, ctx: Ctx) {
     .get();
 
   if (!row) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(row);
+  return NextResponse.json(decryptTxRow(row));
 }
 
 export async function PATCH(req: Request, ctx: Ctx) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
   const { id } = await ctx.params;
 
@@ -56,6 +57,8 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 
   const data = { ...parsed.data };
+  if (data.name) data.name = encName(data.name);
+  if (data.note != null) data.note = encNote(data.note);
   if (data.currency) {
     data.currency = data.currency.toUpperCase();
     if (!isValidCurrency(data.currency)) {
@@ -83,11 +86,11 @@ export async function PATCH(req: Request, ctx: Ctx) {
   }
 
   const updated = db.select().from(transactions).where(eq(transactions.id, id)).get();
-  return NextResponse.json(updated);
+  return NextResponse.json(updated ? decryptTxRow(updated) : updated);
 }
 
-export async function DELETE(_req: Request, ctx: Ctx) {
-  const authResult = await requireUser();
+export async function DELETE(req: Request, ctx: Ctx) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
   const { id } = await ctx.params;
 

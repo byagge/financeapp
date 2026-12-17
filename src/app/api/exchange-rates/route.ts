@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/api";
 import { getExchangeRates, getRateToKgs } from "@/lib/exchange";
 import { isValidCurrency } from "@/lib/currency";
 
 export async function GET(req: Request) {
+  const authResult = await requireUser(req);
+  if ("error" in authResult) return authResult.error;
   const { searchParams } = new URL(req.url);
   const currency = searchParams.get("currency")?.toUpperCase();
   const force = searchParams.get("refresh") === "1";
@@ -24,10 +27,7 @@ export async function GET(req: Request) {
 
     const data = await getExchangeRates(force);
     return NextResponse.json(data);
-  } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "FX unavailable" },
-      { status: 502 }
-    );
+  } catch {
+    return NextResponse.json({ error: "FX unavailable" }, { status: 502 });
   }
 }

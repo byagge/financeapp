@@ -10,6 +10,7 @@ export const users = sqliteTable("users", {
   locale: text("locale").notNull().default("ru"),
   createdAt: text("created_at").notNull(),
   lastOnlineAt: text("last_online_at"),
+  sessionVersion: text("session_version").notNull().default("1"),
 });
 
 export const people = sqliteTable("people", {

@@ -5,6 +5,7 @@ declare module "next-auth" {
   interface User {
     locale?: string;
     role?: string;
+    sessionVersion?: string;
   }
   interface Session {
     user: {
@@ -13,6 +14,7 @@ declare module "next-auth" {
       email?: string | null;
       locale?: string;
       role?: string;
+      sessionVersion?: string;
     };
   }
 }
@@ -22,5 +24,6 @@ declare module "next-auth/jwt" {
     id?: string;
     locale?: string;
     role?: string;
+    sessionVersion?: string;
   }
 }

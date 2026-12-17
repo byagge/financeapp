@@ -47,28 +47,12 @@ const withPWA = withPWAInit({
     })),
     runtimeCaching: [
       {
-        urlPattern: /\/api\/auth\/session$/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "finance-auth-session",
-          networkTimeoutSeconds: 3,
-          expiration: {
-            maxEntries: 4,
-            maxAgeSeconds: 60 * 60 * 24 * 30,
-          },
-        },
+        urlPattern: /\/api\/auth\/.+/i,
+        handler: "NetworkOnly",
       },
       {
-        urlPattern: /\/api\/(exchange-rates|weather)(\?.*)?$/i,
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "finance-public-apis",
-          networkTimeoutSeconds: 8,
-          expiration: {
-            maxEntries: 48,
-            maxAgeSeconds: 60 * 60 * 24 * 7,
-          },
-        },
+        urlPattern: /\/api\/.+/i,
+        handler: "NetworkOnly",
       },
       {
         // Prefer cached app documents quickly when the network is gone.
@@ -89,6 +73,7 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["better-sqlite3"],
   env: {
     NEXT_PUBLIC_APP_BUILD: APP_BUILD,

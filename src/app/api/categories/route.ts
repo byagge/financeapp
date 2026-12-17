@@ -1,32 +1,35 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { db } from "@/db";
 import { categories } from "@/db/schema";
 import { requireUser } from "@/lib/api";
+import { decryptField } from "@/lib/security/crypto";
+import { encName } from "@/lib/secureData";
 import { nowISO } from "@/lib/utils";
 
 const schema = z.object({
   name: z.string().min(1).max(100),
 });
 
-export async function GET() {
-  const authResult = await requireUser();
+export async function GET(req: Request) {
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const items = db
     .select()
     .from(categories)
     .where(eq(categories.userId, authResult.userId))
-    .orderBy(asc(categories.name))
-    .all();
+    .all()
+    .map((c) => ({ ...c, name: decryptField(c.name) }))
+    .sort((a, b) => a.name.localeCompare(b.name, "ru"));
 
   return NextResponse.json({ items });
 }
 
 export async function POST(req: Request) {
-  const authResult = await requireUser();
+  const authResult = await requireUser(req);
   if ("error" in authResult) return authResult.error;
 
   const parsed = schema.safeParse(await req.json());
@@ -37,9 +40,9 @@ export async function POST(req: Request) {
   const row = {
     id: nanoid(),
     userId: authResult.userId,
-    name: parsed.data.name.trim(),
+    name: encName(parsed.data.name),
     createdAt: nowISO(),
   };
   db.insert(categories).values(row).run();
-  return NextResponse.json(row, { status: 201 });
+  return NextResponse.json({ ...row, name: parsed.data.name.trim() }, { status: 201 });
 }

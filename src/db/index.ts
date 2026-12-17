@@ -5,6 +5,7 @@ import fs from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
 import * as schema from "./schema";
+import { encryptField, isEncrypted } from "@/lib/security/crypto";
 
 const dataDir = path.join(process.cwd(), "data");
 const dbPath = path.join(dataDir, "finance.db");
@@ -15,6 +16,7 @@ type GlobalDb = {
   sqlite?: Database.Database;
   drizzle?: AppDb;
   migrated?: boolean;
+  encryptedFields?: boolean;
 };
 
 const globalForDb = globalThis as unknown as GlobalDb;
@@ -98,10 +100,66 @@ function ensureSchema(sqlite: Database.Database) {
   if (!columnExists(sqlite, "users", "last_online_at")) {
     sqlite.exec(`ALTER TABLE users ADD COLUMN last_online_at TEXT`);
   }
+  if (!columnExists(sqlite, "users", "session_version")) {
+    sqlite.exec(
+      `ALTER TABLE users ADD COLUMN session_version TEXT NOT NULL DEFAULT '1'`
+    );
+  }
+
+  if (!isBuildPhase() && !globalForDb.encryptedFields) {
+    migrateEncryptedFields(sqlite);
+    globalForDb.encryptedFields = true;
+  }
 
   if (!isBuildPhase() && !globalForDb.migrated) {
     ensureAdmin(sqlite);
     globalForDb.migrated = true;
+  }
+}
+
+function migrateEncryptedFields(sqlite: Database.Database) {
+  const keyReady = Boolean(process.env.DATA_ENCRYPTION_KEY || process.env.AUTH_SECRET);
+  if (!keyReady) return;
+
+  const users = sqlite.prepare(`SELECT id, name FROM users`).all() as {
+    id: string;
+    name: string;
+  }[];
+  const updUser = sqlite.prepare(`UPDATE users SET name = ? WHERE id = ?`);
+  for (const row of users) {
+    if (!isEncrypted(row.name)) updUser.run(encryptField(row.name), row.id);
+  }
+
+  const people = sqlite.prepare(`SELECT id, name FROM people`).all() as {
+    id: string;
+    name: string;
+  }[];
+  const updPerson = sqlite.prepare(`UPDATE people SET name = ? WHERE id = ?`);
+  for (const row of people) {
+    if (!isEncrypted(row.name)) updPerson.run(encryptField(row.name), row.id);
+  }
+
+  const cats = sqlite.prepare(`SELECT id, name FROM categories`).all() as {
+    id: string;
+    name: string;
+  }[];
+  const updCat = sqlite.prepare(`UPDATE categories SET name = ? WHERE id = ?`);
+  for (const row of cats) {
+    if (!isEncrypted(row.name)) updCat.run(encryptField(row.name), row.id);
+  }
+
+  const txs = sqlite.prepare(`SELECT id, name, note FROM transactions`).all() as {
+    id: string;
+    name: string;
+    note: string;
+  }[];
+  const updTx = sqlite.prepare(
+    `UPDATE transactions SET name = ?, note = ? WHERE id = ?`
+  );
+  for (const row of txs) {
+    const name = isEncrypted(row.name) ? row.name : encryptField(row.name);
+    const note = isEncrypted(row.note) ? row.note : encryptField(row.note || "");
+    if (name !== row.name || note !== row.note) updTx.run(name, note, row.id);
   }
 }
 
@@ -136,7 +194,7 @@ function ensureAdmin(sqlite: Database.Database) {
         `INSERT INTO users (id, name, email, password_hash, role, locale, created_at)
          VALUES (?, ?, ?, ?, 'superadmin', 'ru', ?)`
       )
-      .run(nanoid(), name, email, hashSync(password, 10), new Date().toISOString());
+      .run(nanoid(), encryptField(name), email, hashSync(password, 12), new Date().toISOString());
   } catch (err) {
     // Parallel Next.js build workers may race on first insert.
     const code = err && typeof err === "object" && "code" in err ? String(err.code) : "";

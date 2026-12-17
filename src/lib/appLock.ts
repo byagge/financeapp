@@ -46,6 +46,25 @@ async function sha256Hex(input: string) {
     .join("");
 }
 
+async function pbkdf2Hex(pin: string, saltB64: string) {
+  const salt = base64ToBytes(saltB64);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(pin),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 120_000 },
+    key,
+    256
+  );
+  return Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function readRecord(userId: string): PinRecord | null {
   try {
     const raw = localStorage.getItem(pinKey(userId));
@@ -80,10 +99,10 @@ export function isBiometricEnabled(userId: string) {
 
 export async function setPin(userId: string, pin: string) {
   const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
-  const hash = await sha256Hex(`${salt}:${pin}`);
+  const hash = await pbkdf2Hex(pin, salt);
   const prev = readRecord(userId);
   writeRecord(userId, {
-    hash,
+    hash: `pbkdf2:${hash}`,
     salt,
     biometric: prev?.biometric ?? false,
     credentialId: prev?.credentialId ?? null,
@@ -94,8 +113,17 @@ export async function setPin(userId: string, pin: string) {
 export async function verifyPin(userId: string, pin: string) {
   const rec = readRecord(userId);
   if (!rec) return false;
-  const hash = await sha256Hex(`${rec.salt}:${pin}`);
-  return hash === rec.hash;
+  if (rec.hash.startsWith("pbkdf2:")) {
+    const hash = await pbkdf2Hex(pin, rec.salt);
+    return hash === rec.hash.slice(7);
+  }
+  const legacy = await sha256Hex(`${rec.salt}:${pin}`);
+  const ok = legacy === rec.hash;
+  if (ok) {
+    const upgraded = await pbkdf2Hex(pin, rec.salt);
+    writeRecord(userId, { ...rec, hash: `pbkdf2:${upgraded}` });
+  }
+  return ok;
 }
 
 export function clearPin(userId: string) {
