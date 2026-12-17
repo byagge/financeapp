@@ -15,8 +15,9 @@ export const authConfig = {
   ],
   session: {
     strategy: "jwt",
-    maxAge: 8 * 60 * 60,
-    updateAge: 30 * 60,
+    // Stay signed in; refresh while the app is used.
+    maxAge: 60 * 60 * 24 * 365,
+    updateAge: 60 * 60 * 24,
   },
   pages: {
     signIn: "/ru/login",
